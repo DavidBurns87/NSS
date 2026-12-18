@@ -45,7 +45,7 @@ interface Options {
   gui_privs: string[];
 }
 
-interface SaveResult { ext: string; warnings: string[]; secret?: string }
+interface SaveResult { ext: string; warnings: string[] }
 
 interface FormState {
   ext: string;
@@ -212,7 +212,7 @@ export function ProvisioningPanel() {
       setModalOpen(false);
       setMessage(res.warnings?.length
         ? { tone: 'warning', text: `${t('provisioning.savedWithWarnings', 'Saved, but:')} ${res.warnings.join(' ')}` }
-        : { tone: 'success', text: editing ? t('provisioning.updated', 'Extension {{ext}} updated', { ext: res.ext }) : t('provisioning.created', 'Extension {{ext}} created', { ext: res.ext }) + (res.secret ? ` — ${t('provisioning.secretIs', 'SIP secret')}: ${res.secret}` : '') });
+        : { tone: 'success', text: editing ? t('provisioning.updated', 'Extension {{ext}} updated', { ext: res.ext }) : t('provisioning.created', 'Extension {{ext}} created', { ext: res.ext }) });
       await load();
     } catch (err) {
       setFormError(messageOf(err, t('provisioning.saveFailed', 'Could not save the extension')));

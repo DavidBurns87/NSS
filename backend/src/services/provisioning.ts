@@ -376,8 +376,6 @@ export interface ProvisioningResult {
   ext: string;
   /** Things the caller should tell the admin: file generation or reload problems. */
   warnings: string[];
-  /** Only on create: the generated SIP secret, so the admin can read it out once. */
-  secret?: string;
   files?: BridgeResult;
 }
 
@@ -539,7 +537,7 @@ export async function createExtension(input: ExtensionInput): Promise<Provisioni
   const warnings: string[] = [];
   const reload = await pjsipReload();
   if (reload) warnings.push(reload);
-  return { ext, warnings, secret };
+  return { ext, warnings };
 }
 
 /** Undo a failed create: the PJSIP rows and whichever MyISAM rows were written. */

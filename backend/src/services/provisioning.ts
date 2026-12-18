@@ -201,10 +201,11 @@ export function parseExtensionInput(body: unknown, mode: 'create' | 'update', pa
   };
 }
 
-/** A random SIP secret: 8 digits (crypto.randomInt is uniform, so no modulo bias). */
+/** A random SIP secret: 8 letters and digits, without look-alikes (no 0/O, 1/l/I). crypto.randomInt avoids modulo bias. */
 export function generateSecret(): string {
+  const alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
-  for (let i = 0; i < 8; i++) out += String(crypto.randomInt(0, 10));
+  for (let i = 0; i < 8; i++) out += alphabet[crypto.randomInt(0, alphabet.length)];
   return out;
 }
 

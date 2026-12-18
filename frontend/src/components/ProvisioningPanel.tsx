@@ -383,7 +383,7 @@ export function ProvisioningPanel() {
                 <input id="pv-secret" className="form-input u-mono" value={form.secret} readOnly aria-readonly="true"
                   onFocus={(e) => e.currentTarget.select()} />
               ) : (
-                <p className="u-muted">{t('provisioning.field.secretHint', 'An 8-digit secret is generated when you save.')}</p>
+                <p className="u-muted">{t('provisioning.field.secretHint', 'An 8-character secret is generated when you save.')}</p>
               )}
             </FormField>
             <div className="u-col u-gap-2">

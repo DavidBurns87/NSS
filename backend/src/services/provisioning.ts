@@ -319,7 +319,8 @@ export async function getExtension(ext: string): Promise<ExtensionDetail | null>
     ...summary,
     nat: ep?.force_rport === 'yes',
     has_secret: !!auth?.password,
-    secret: auth?.password ? SECRET_MASK : '',
+    // Shown read-only to admins (this endpoint is admin-only); it is never accepted back from a request.
+    secret: auth?.password ? String(auth.password) : '',
     voicemail_settings: {
       enabled: !!ep?.mailboxes,
       mailbox,
@@ -361,6 +362,8 @@ export interface ProvisioningResult {
   ext: string;
   /** Things the caller should tell the admin: file generation or reload problems. */
   warnings: string[];
+  /** Only on create: the generated SIP secret, so the admin can read it out once. */
+  secret?: string;
   files?: BridgeResult;
 }
 
@@ -522,7 +525,7 @@ export async function createExtension(input: ExtensionInput): Promise<Provisioni
   const warnings: string[] = [];
   const reload = await pjsipReload();
   if (reload) warnings.push(reload);
-  return { ext, warnings };
+  return { ext, warnings, secret };
 }
 
 /** Undo a failed create: the PJSIP rows and whichever MyISAM rows were written. */

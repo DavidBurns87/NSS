@@ -32,6 +32,7 @@ type VmFlags = Record<string, boolean>;
 interface ExtensionDetail extends ExtensionRow {
   nat: boolean;
   has_secret: boolean;
+  secret: string;
   voicemail_settings: { enabled: boolean; mailbox: string; password: string; email: string; pager: string; opexten: string; flags: VmFlags };
   conference: { enabled: boolean; pin: string };
   gui_privs: Record<string, boolean>;
@@ -44,10 +45,12 @@ interface Options {
   gui_privs: string[];
 }
 
-interface SaveResult { ext: string; warnings: string[] }
+interface SaveResult { ext: string; warnings: string[]; secret?: string }
 
 interface FormState {
   ext: string;
+  /** Display only: never sent back. */
+  secret: string;
   name: string;
   cidNumber: string;
   dialplan: string;
@@ -85,14 +88,14 @@ const BLANK_FLAGS: VmFlags = {
 };
 
 const BLANK: FormState = {
-  ext: '', name: '', cidNumber: '', dialplan: '', cdr: '', maxReg: '1', nat: false, directory: true, record: false,
+  ext: '', secret: '', name: '', cidNumber: '', dialplan: '', cdr: '', maxReg: '1', nat: false, directory: true, record: false,
   vmEnabled: true, vmMailbox: '', vmPassword: '', vmEmail: '', vmPager: '', vmOpexten: '', vmFlags: BLANK_FLAGS, resetVm: false,
   confEnabled: false, confPin: '', privs: null,
 };
 
 function formFromDetail(d: ExtensionDetail): FormState {
   return {
-    ext: d.ext, name: d.name, cidNumber: d.cid_number === d.ext ? '' : d.cid_number,
+    ext: d.ext, secret: d.secret, name: d.name, cidNumber: d.cid_number === d.ext ? '' : d.cid_number,
     dialplan: d.dialplan ?? '', cdr: d.cdr ?? '', maxReg: String(d.max_registrations ?? 1), nat: d.nat,
     directory: d.directory, record: d.record,
     vmEnabled: d.voicemail_settings.enabled, vmMailbox: d.voicemail_settings.mailbox === d.ext ? '' : d.voicemail_settings.mailbox,
@@ -209,7 +212,7 @@ export function ProvisioningPanel() {
       setModalOpen(false);
       setMessage(res.warnings?.length
         ? { tone: 'warning', text: `${t('provisioning.savedWithWarnings', 'Saved, but:')} ${res.warnings.join(' ')}` }
-        : { tone: 'success', text: editing ? t('provisioning.updated', 'Extension {{ext}} updated', { ext: res.ext }) : t('provisioning.created', 'Extension {{ext}} created', { ext: res.ext }) });
+        : { tone: 'success', text: editing ? t('provisioning.updated', 'Extension {{ext}} updated', { ext: res.ext }) : t('provisioning.created', 'Extension {{ext}} created', { ext: res.ext }) + (res.secret ? ` — ${t('provisioning.secretIs', 'SIP secret')}: ${res.secret}` : '') });
       await load();
     } catch (err) {
       setFormError(messageOf(err, t('provisioning.saveFailed', 'Could not save the extension')));
@@ -374,12 +377,14 @@ export function ProvisioningPanel() {
           </FormSection>
 
           <FormSection title={t('provisioning.section.sip', 'SIP account')}>
-            <FormField label={t('provisioning.field.secret', 'SIP secret')}>
-              <p className="u-muted">
-                {editing
-                  ? t('provisioning.field.secretEditHint', 'Generated automatically and cannot be edited here.')
-                  : t('provisioning.field.secretHint', 'An 8-digit secret is generated when you save.')}
-              </p>
+            <FormField label={t('provisioning.field.secret', 'SIP secret')} htmlFor="pv-secret"
+              hint={editing ? t('provisioning.field.secretEditHint', 'Generated automatically and cannot be edited here.') : undefined}>
+              {editing ? (
+                <input id="pv-secret" className="form-input u-mono" value={form.secret} readOnly aria-readonly="true"
+                  onFocus={(e) => e.currentTarget.select()} />
+              ) : (
+                <p className="u-muted">{t('provisioning.field.secretHint', 'An 8-digit secret is generated when you save.')}</p>
+              )}
             </FormField>
             <div className="u-col u-gap-2">
               <Toggle checked={form.nat} onChange={(v) => set('nat', v)} label={t('provisioning.field.nat', 'Remote phone (behind NAT)')}

@@ -295,7 +295,7 @@ describe('ProvisioningController', () => {
     await expect(ctl.getExtension(req({ params: { ext: '9999' } }))).rejects.toMatchObject({ status: 404 });
   });
 
-  it('never returns the SIP secret, voicemail PIN or conference PIN', async () => {
+  it('returns the SIP secret for display but never the voicemail PIN or conference PIN', async () => {
     q.mockImplementation(async (sql: string) => {
       if (/FROM nss_conf n/.test(sql))
         return [{ name: '2001', callerid: '"Alice Smith" <2001>', accountcode: '12', priv: 'campus-ld', mac: 'XX:XX:XX:XX:XX:XX', line: 0, ringgroup: 'disabled', directory: 'yes', record: 'no', mailboxes: '2001@default', max_contacts: 1, company: 'ACME' }];
@@ -309,8 +309,8 @@ describe('ProvisioningController', () => {
     ]);
     const res = (await ctl.getExtension(req({ params: { ext: '2001' } }))) as { data: prov.ExtensionDetail };
     const text = JSON.stringify(res);
-    for (const secret of ['TopSecret123', '4321', '9999']) expect(text).not.toContain(secret);
-    expect(res.data).toMatchObject({ name: 'Alice Smith', mac: null, has_secret: true, secret: SECRET_MASK });
+    for (const secret of ['4321', '9999']) expect(text).not.toContain(secret);
+    expect(res.data).toMatchObject({ name: 'Alice Smith', mac: null, has_secret: true, secret: 'TopSecret123' });
     expect(res.data.voicemail_settings.password).toBe(SECRET_MASK);
     expect(res.data.conference.pin).toBe(SECRET_MASK);
   });

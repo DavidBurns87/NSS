@@ -145,7 +145,7 @@ export function AssociationsPanel({ tabs }: { tabs?: React.ReactNode }) {
   const extOptions = (options?.extensions ?? []).map((x) => ({ value: x.ext, label: x.name ? `${x.ext} — ${x.name}` : x.ext }));
   const phoneOptions = (options?.phones ?? []).map((p) => {
     const lines = p.used_lines.length ? ` · ${t('provisioning.assoc.linesUsed', 'lines used')}: ${p.used_lines.map((u) => u.line).join(', ')}` : '';
-    return { value: p.mac, label: `${p.mac} (${p.type}${p.model ? ` ${p.model}` : ''})${p.description ? ` — ${p.description}` : ''}${lines}` };
+    return { value: p.mac, label: `${p.mac} (${p.type}${p.model ? ` ${p.model}` : ''})${lines}` };
   });
   const lineOptions = freeLines.map((n) => ({ value: String(n), label: t('provisioning.line', 'line {{n}}', { n }) }));
 

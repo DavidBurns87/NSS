@@ -8,6 +8,7 @@ import { Controller, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { setRedactedAuditDetail } from '../../core/audit';
 import { getLogger } from '../../core/logger';
+import * as associations from '../../services/associations';
 import * as phones from '../../services/phones';
 import * as prov from '../../services/provisioning';
 import { HttpError } from '../http-error';
@@ -153,6 +154,38 @@ export class ProvisioningController {
     const before = await phones.getPhone(mac);
     const result = await guarded(() => phones.deletePhone(mac));
     setRedactedAuditDetail(req, { mac: before?.mac ?? mac, type: before?.type ?? null, extensions: before?.extensions.map((e) => e.ext) ?? [] });
+    return respond(result);
+  }
+
+  // ---- Associations (extension <-> phone line) --------------------------
+
+  @Get('/api/provisioning/association-options')
+  @Auth('admin')
+  async getAssociationOptions() {
+    return respond(await associations.getAssociationOptions());
+  }
+
+  @Get('/api/provisioning/associations')
+  @Auth('admin')
+  async listAssociations() {
+    return respond(await associations.listAssociations());
+  }
+
+  @Post('/api/provisioning/associations', { status: 201 })
+  @Auth('admin')
+  async linkExtension(@Req() req: Request) {
+    const input = associations.parseLinkInput(req.body);
+    const result = await guarded(() => associations.linkExtension(input));
+    setRedactedAuditDetail(req, { extension: input.ext, mac: input.mac, line: input.line });
+    return respond(result);
+  }
+
+  @Delete('/api/provisioning/associations/:ext')
+  @Auth('admin')
+  async unlinkExtension(@Req() req: Request) {
+    const ext = extParam(req);
+    const result = await guarded(() => associations.unlinkExtension(ext));
+    setRedactedAuditDetail(req, { extension: ext, mac: result.mac, unlinked: result.unlinked ?? [ext] });
     return respond(result);
   }
 }

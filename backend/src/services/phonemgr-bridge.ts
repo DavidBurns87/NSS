@@ -27,6 +27,9 @@ const MAC_RE = /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/;
 
 // PhoneManager's files open with the short tag `<?`, which the CLI's php.ini may not enable.
 const PHP_CODE = 'chdir($argv[1]); include_once "./PhoneConfigs.php"; CreatePhoneConfigs($argv[2]); EditAssocConfigs($argv[2]);';
+// Linking or unlinking an extension only changes which lines the phone has, which is all
+// PhoneManager's SubmitAssociation / DeleteAssociation rebuild (EditAssocConfigs).
+const PHP_CODE_ASSOC = 'chdir($argv[1]); include_once "./PhoneConfigs.php"; EditAssocConfigs($argv[2]);';
 
 export interface BridgeResult {
   /** false when nothing was attempted or the PHP failed; the database change itself stands. */
@@ -48,7 +51,7 @@ export function normalizeMac(mac: unknown): string | null {
 }
 
 /** Rebuild the provisioning files for one phone. Never throws: the caller reports the message. */
-export async function regeneratePhoneFiles(mac: string | null | undefined): Promise<BridgeResult> {
+export async function regeneratePhoneFiles(mac: string | null | undefined, opts: { assocOnly?: boolean } = {}): Promise<BridgeResult> {
   const normalized = normalizeMac(mac);
   if (!normalized || normalized === NO_MAC.toLowerCase()) {
     return { ok: true, skipped: true, message: 'No phone is associated, so there are no files to rebuild.' };
@@ -61,7 +64,7 @@ export async function regeneratePhoneFiles(mac: string | null | undefined): Prom
   }
   try {
     const r = await subprocessRun(
-      [env('PHONEMGR_PHP', 'php'), '-d', 'short_open_tag=1', '-d', 'display_errors=stderr', '-r', PHP_CODE, '--', dir, normalized],
+      [env('PHONEMGR_PHP', 'php'), '-d', 'short_open_tag=1', '-d', 'display_errors=stderr', '-r', opts.assocOnly ? PHP_CODE_ASSOC : PHP_CODE, '--', dir, normalized],
       { timeout: 60 },
     );
     const out = `${r.stderr}\n${r.stdout}`;

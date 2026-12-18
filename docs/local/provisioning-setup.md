@@ -63,4 +63,19 @@ a phone by MAC address.
   `features` and `owners` rows, its `/tftpboot/*_<mac>.*` files and the Digium profile of each
   extension that was on it. Like PhoneManager, it leaves other generated files (for example
   Cisco `SEP*.cnf.xml` or Polycom files under `/home/polycom`) alone.
-- Linking a phone to an extension ("associations") is not on this page yet.
+
+## Associations tab
+
+Admin → Provisioning → **Associations** links an extension to a phone and a line (1 to 4), and
+unlinks it. It follows PhoneManager's rules:
+
+- Only extensions with no phone are offered, and only free lines on the chosen phone.
+- The first extension linked to a phone becomes its owner and the phone and line description
+  becomes the extension's company (or the phone's own description if it has none). Later lines
+  add the extension's name to `owners`.
+- Unlinking **line 1** frees the whole phone (description `AVAILABLE`, owner `UNASSIGNED`,
+  every extension on it unlinked), as PhoneManager does. Unlinking another line only removes
+  that extension.
+- Both rebuild the phone's line configuration with PhoneManager's `EditAssocConfigs` only.
+  For Digium phones the unlinked extensions' phone profiles are removed.
+

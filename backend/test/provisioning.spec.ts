@@ -75,8 +75,6 @@ describe('parseExtensionInput', () => {
     [{ ...BODY, name: 'A'.repeat(32) }, /at most 31/],
     [{ ...BODY, name: 'Al"ice' }, /quotes/],
     [{ ...BODY, name: 'Al<ice>' }, /quotes/],
-    [{ ...BODY, secret: 'short' }, /Secret must be/],
-    [{ ...BODY, secret: "abcdefgh';--" }, /Secret must be/],
     [{ ...BODY, dialplan: '' }, /Dialplan/],
     [{ ...BODY, dialplan: "x'; DROP" }, /Dialplan/],
     [{ ...BODY, cdr: 'abc' }, /CDR/],
@@ -105,10 +103,13 @@ describe('parseExtensionInput', () => {
     expect(() => prov.parseExtensionInput({ ...BODY, ext: '2002' }, 'update', '2001')).toThrow(/cannot be changed/);
   });
 
-  it('generates 16-character secrets that pass its own validation', () => {
-    const s = prov.generateSecret();
-    expect(s).toHaveLength(16);
-    expect(() => prov.parseExtensionInput({ ...BODY, secret: s }, 'create')).not.toThrow();
+  it('generates 8-digit secrets', () => {
+    for (let i = 0; i < 50; i++) expect(prov.generateSecret()).toMatch(/^\d{8}$/);
+  });
+
+  it('ignores any secret in the request: it is never admin-editable', () => {
+    expect(prov.parseExtensionInput({ ...BODY, secret: 'chosenByAdmin1' }, 'create').secret).toBeNull();
+    expect(prov.parseExtensionInput({ ...BODY, secret: 'chosenByAdmin1' }, 'update', '2001').secret).toBeNull();
   });
 });
 
@@ -136,7 +137,7 @@ describe('createExtension', () => {
     for (const s of sql) expect(s).not.toMatch(/Alice|2001|campus-ld/);
     // Caller ID and generated secret are bound.
     expect(ex.mock.calls[0][1]).toContain('"Alice Smith" <2001>');
-    expect(String(ex.mock.calls[1][1][1])).toHaveLength(16);
+    expect(String(ex.mock.calls[1][1][1])).toMatch(/^\d{8}$/);
     // 15 rings with voicemail.
     const prefs = ex.mock.calls.find((c) => /INSERT INTO phoneinfo\.prefs/.test(String(c[0])));
     expect(prefs?.[1]).toEqual(['2001', 15]);

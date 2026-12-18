@@ -71,7 +71,7 @@ export interface ExtensionInput {
   name: string;
   /** Caller ID number; defaults to the extension. */
   cid_number: string;
-  /** null on update = leave the stored secret; null on create = generate one. */
+  /** Always null from parsing: create generates one, update leaves the stored one. */
   secret: string | null;
   dialplan: string;
   cdr: number;
@@ -98,7 +98,6 @@ export interface ExtensionInput {
 
 const EXT_RE = /^\d{3,4}$/; // phoneinfo.prefs.phone is varchar(4)
 const MAILBOX_RE = /^\d{3,11}$/;
-const SECRET_RE = /^[A-Za-z0-9._-]{8,40}$/;
 const DIALPLAN_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const VM_PASSWORD_RE = /^\d{3,12}$/;
 const PIN_RE = /^\d{3,20}$/;
@@ -144,11 +143,8 @@ export function parseExtensionInput(body: unknown, mode: 'create' | 'update', pa
   const cid = body.cid_number === undefined || body.cid_number === null || str(body.cid_number) === '' ? ext : str(body.cid_number);
   if (!/^[0-9+*#]{1,20}$/.test(cid)) bad('Caller ID number may contain only digits, +, * and #');
 
-  let secret: string | null = null;
-  if (body.secret !== undefined && body.secret !== null && str(body.secret) !== '' && !isMasked(body.secret)) {
-    secret = str(body.secret);
-    if (!SECRET_RE.test(secret)) bad('Secret must be 8 to 40 characters: letters, digits, dot, dash or underscore');
-  }
+  // The SIP secret is never taken from the request: create generates one, update leaves it alone.
+  const secret: string | null = null;
 
   const dialplan = str(body.dialplan);
   if (!DIALPLAN_RE.test(dialplan)) bad('Dialplan (privilege) is required');
@@ -205,12 +201,10 @@ export function parseExtensionInput(body: unknown, mode: 'create' | 'update', pa
   };
 }
 
-/** A random SIP secret: 16 letters and digits. */
+/** A random SIP secret: 8 digits (crypto.randomInt is uniform, so no modulo bias). */
 export function generateSecret(): string {
-  const alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = crypto.randomBytes(16);
   let out = '';
-  for (const b of bytes) out += alphabet[b % alphabet.length];
+  for (let i = 0; i < 8; i++) out += String(crypto.randomInt(0, 10));
   return out;
 }
 

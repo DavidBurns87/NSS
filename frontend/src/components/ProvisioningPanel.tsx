@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Cable, KeyRound, Loader2, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { Cable, Loader2, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api, messageOf } from '../lib/api';
 import {
@@ -32,7 +32,6 @@ type VmFlags = Record<string, boolean>;
 interface ExtensionDetail extends ExtensionRow {
   nat: boolean;
   has_secret: boolean;
-  secret: string;
   voicemail_settings: { enabled: boolean; mailbox: string; password: string; email: string; pager: string; opexten: string; flags: VmFlags };
   conference: { enabled: boolean; pin: string };
   gui_privs: Record<string, boolean>;
@@ -51,7 +50,6 @@ interface FormState {
   ext: string;
   name: string;
   cidNumber: string;
-  secret: string;
   dialplan: string;
   cdr: string;
   maxReg: string;
@@ -87,22 +85,14 @@ const BLANK_FLAGS: VmFlags = {
 };
 
 const BLANK: FormState = {
-  ext: '', name: '', cidNumber: '', secret: '', dialplan: '', cdr: '', maxReg: '1', nat: false, directory: true, record: false,
+  ext: '', name: '', cidNumber: '', dialplan: '', cdr: '', maxReg: '1', nat: false, directory: true, record: false,
   vmEnabled: true, vmMailbox: '', vmPassword: '', vmEmail: '', vmPager: '', vmOpexten: '', vmFlags: BLANK_FLAGS, resetVm: false,
   confEnabled: false, confPin: '', privs: null,
 };
 
-/** 16 letters and digits from the browser's CSPRNG, the same alphabet the server uses. */
-function randomSecret(): string {
-  const alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-}
-
 function formFromDetail(d: ExtensionDetail): FormState {
   return {
-    ext: d.ext, name: d.name, cidNumber: d.cid_number === d.ext ? '' : d.cid_number, secret: d.secret,
+    ext: d.ext, name: d.name, cidNumber: d.cid_number === d.ext ? '' : d.cid_number,
     dialplan: d.dialplan ?? '', cdr: d.cdr ?? '', maxReg: String(d.max_registrations ?? 1), nat: d.nat,
     directory: d.directory, record: d.record,
     vmEnabled: d.voicemail_settings.enabled, vmMailbox: d.voicemail_settings.mailbox === d.ext ? '' : d.voicemail_settings.mailbox,
@@ -112,13 +102,12 @@ function formFromDetail(d: ExtensionDetail): FormState {
   };
 }
 
-/** The request body for a save. A blank secret/PIN is left out so the server keeps or generates it. */
+/** The request body for a save. A blank PIN is left out so the server keeps or generates it. */
 function bodyFromForm(f: FormState, editing: boolean) {
   return {
     ...(editing ? {} : { ext: f.ext.trim() }),
     name: f.name.trim(),
     cid_number: f.cidNumber.trim(),
-    ...(f.secret.trim() ? { secret: f.secret.trim() } : {}),
     dialplan: f.dialplan.trim(),
     cdr: Number(f.cdr),
     max_registrations: Number(f.maxReg),
@@ -188,7 +177,7 @@ export function ProvisioningPanel() {
   function openCreate() {
     setEditing(null);
     setFormError(null);
-    setForm({ ...BLANK, secret: randomSecret(), cdr: options?.companies[0] ? String(options.companies[0].cdr) : '', dialplan: options?.dialplans[0] ?? '' });
+    setForm({ ...BLANK, cdr: options?.companies[0] ? String(options.companies[0].cdr) : '', dialplan: options?.dialplans[0] ?? '' });
     setModalOpen(true);
   }
 
@@ -385,17 +374,12 @@ export function ProvisioningPanel() {
           </FormSection>
 
           <FormSection title={t('provisioning.section.sip', 'SIP account')}>
-            <FormField
-              label={t('provisioning.field.secret', 'SIP secret')} htmlFor="pv-secret"
-              hint={editing ? t('provisioning.field.secretEditHint', 'Hidden. Leave as is to keep it, or generate a new one.') : t('provisioning.field.secretHint', '8 to 40 letters, digits, dot, dash or underscore')}
-            >
-              <div className="u-row u-gap-2">
-                <input id="pv-secret" className="form-input u-mono u-flex-1" value={form.secret} autoComplete="off"
-                  type={form.secret === MASK ? 'password' : 'text'} onChange={(e) => set('secret', e.target.value)} />
-                <button type="button" className="btn" onClick={() => set('secret', randomSecret())}>
-                  <KeyRound size={14} /> {t('provisioning.generate', 'Generate')}
-                </button>
-              </div>
+            <FormField label={t('provisioning.field.secret', 'SIP secret')}>
+              <p className="u-muted">
+                {editing
+                  ? t('provisioning.field.secretEditHint', 'Generated automatically and cannot be edited here.')
+                  : t('provisioning.field.secretHint', 'An 8-digit secret is generated when you save.')}
+              </p>
             </FormField>
             <div className="u-col u-gap-2">
               <Toggle checked={form.nat} onChange={(v) => set('nat', v)} label={t('provisioning.field.nat', 'Remote phone (behind NAT)')}

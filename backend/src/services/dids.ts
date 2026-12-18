@@ -10,6 +10,7 @@
 
 import { nameFromCallerId } from '../db/manager/pbx';
 import { dbErrno, execute, query, queryOne } from '../db/pool';
+import { advertiseDids, withdrawDids } from './dundi-dids';
 import { ProvisioningError } from './provisioning';
 
 const ER_DUP_ENTRY = 1062;
@@ -33,6 +34,14 @@ export interface DidRow {
 export interface DidInput {
   did: string;
   ext: string;
+}
+
+/** What a write returns: the row, and anything about the DUNDi file that did not work. */
+export interface DidWrite {
+  id: number;
+  did: string;
+  ext: string;
+  warnings: string[];
 }
 
 export interface DidOptions {
@@ -89,19 +98,21 @@ async function ensureFree(did: string, exceptId?: number): Promise<void> {
   }
 }
 
-export async function createDid(input: DidInput): Promise<{ id: number; did: string; ext: string }> {
+export async function createDid(input: DidInput): Promise<DidWrite> {
   await ensureFree(input.did);
+  let id: number;
   try {
     const res = await execute('INSERT INTO DIDs (ext, DID) VALUES (?, ?)', [input.ext, input.did], 'pbx');
-    return { id: Number(res.insertId), did: input.did, ext: input.ext };
+    id = Number(res.insertId);
   } catch (e) {
     if (dbErrno(e) === ER_DUP_ENTRY) throw new ProvisioningError(409, `DID ${input.did} already exists`);
     throw e;
   }
+  return { id, did: input.did, ext: input.ext, warnings: await advertiseDids([input.did]) };
 }
 
-export async function updateDid(id: number, input: DidInput): Promise<{ id: number; did: string; ext: string }> {
-  const current = await queryOne('SELECT id FROM DIDs WHERE id = ?', [id], 'pbx');
+export async function updateDid(id: number, input: DidInput): Promise<DidWrite> {
+  const current = await queryOne('SELECT id, DID FROM DIDs WHERE id = ?', [id], 'pbx');
   if (!current) throw new ProvisioningError(404, `DID ${id} not found`);
   await ensureFree(input.did, id);
   try {
@@ -110,14 +121,18 @@ export async function updateDid(id: number, input: DidInput): Promise<{ id: numb
     if (dbErrno(e) === ER_DUP_ENTRY) throw new ProvisioningError(409, `DID ${input.did} already exists`);
     throw e;
   }
-  return { id, did: input.did, ext: input.ext };
+  // A changed number moves in the DUNDi file too; an unchanged one is only checked to be there.
+  const old = str(current.DID);
+  const warnings = old && old !== input.did ? await withdrawDids([old]) : [];
+  warnings.push(...(await advertiseDids([input.did])));
+  return { id, did: input.did, ext: input.ext, warnings };
 }
 
-export async function deleteDid(id: number): Promise<{ id: number; did: string; ext: string }> {
+export async function deleteDid(id: number): Promise<DidWrite> {
   const current = await queryOne('SELECT id, ext, DID FROM DIDs WHERE id = ?', [id], 'pbx');
   if (!current) throw new ProvisioningError(404, `DID ${id} not found`);
   await execute('DELETE FROM DIDs WHERE id = ?', [id], 'pbx');
-  return { id, did: str(current.DID), ext: str(current.ext) };
+  return { id, did: str(current.DID), ext: str(current.ext), warnings: await withdrawDids([str(current.DID)]) };
 }
 
 // ---------------------------------------------------------------------------
@@ -140,6 +155,7 @@ export interface DidRangeResult {
   added: number;
   /** Numbers in the range that were already in the table and were left as they were. */
   skipped: number;
+  warnings: string[];
 }
 
 /** Check a posted range: two numbers of the same length, start not after end, within RANGE_MAX. */
@@ -178,5 +194,7 @@ export async function createDidRange(input: DidRangeInput): Promise<DidRangeResu
   // IGNORE leaves a number that is already there (or appears meanwhile) untouched.
   const res = await execute(`INSERT IGNORE INTO DIDs (ext, DID) VALUES ${placeholders}`, params, 'pbx');
   const added = Number(res.affectedRows) || 0;
-  return { start: input.start, end: input.end, ext: input.ext, total: numbers.length, added, skipped: numbers.length - added };
+  // Every number in the range, so the file is complete even for ones the table already had.
+  const warnings = await advertiseDids(numbers);
+  return { start: input.start, end: input.end, ext: input.ext, total: numbers.length, added, skipped: numbers.length - added, warnings };
 }

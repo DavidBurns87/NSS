@@ -35,7 +35,8 @@ function rangeCount(start: string, end: string): number | null {
   return Number(b) - Number(a) + 1;
 }
 
-interface RangeResult { total: number; added: number; skipped: number }
+interface RangeResult { total: number; added: number; skipped: number; warnings?: string[] }
+interface WriteResult { did: string; warnings?: string[] }
 
 /** Admin → DIDs: the phone numbers that reach the PBX and the extension each one rings. */
 export function DidsPanel() {
@@ -47,7 +48,7 @@ export function DidsPanel() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DidRow | null>(null);
@@ -84,6 +85,13 @@ export function DidsPanel() {
     return rows.filter((r) =>
       (digits && r.did.includes(digits)) || r.ext.includes(q) || r.name.toLowerCase().includes(q));
   }, [rows, search]);
+
+  /** A success message, or a warning when the DUNDi file could not be updated. */
+  function withWarnings(text: string, warnings?: string[]): { tone: 'success' | 'warning'; text: string } {
+    return warnings?.length
+      ? { tone: 'warning', text: `${text}. ${t('dids.fileWarning', 'But:')} ${warnings.join(' ')}` }
+      : { tone: 'success', text };
+  }
 
   function openAdd() {
     setEditing(null);
@@ -134,12 +142,10 @@ export function DidsPanel() {
       try {
         const res = await api<RangeResult>('/api/provisioning/dids/range', { method: 'POST', body: { start: did, end: didEnd, ext, confirmed } });
         setModalOpen(false);
-        setMessage({
-          tone: 'success',
-          text: res.skipped > 0
-            ? t('dids.rangeAddedSkipped', '{{added}} DIDs added; {{skipped}} already existed and were left as they were', { added: res.added, skipped: res.skipped })
-            : t('dids.rangeAdded', '{{added}} DIDs added', { added: res.added }),
-        });
+        const text = res.skipped > 0
+          ? t('dids.rangeAddedSkipped', '{{added}} DIDs added; {{skipped}} already existed and were left as they were', { added: res.added, skipped: res.skipped })
+          : t('dids.rangeAdded', '{{added}} DIDs added', { added: res.added });
+        setMessage(withWarnings(text, res.warnings));
         await load();
       } catch (err) {
         setFormError(messageOf(err, t('dids.saveFailed', 'Could not save the DID')));
@@ -152,15 +158,15 @@ export function DidsPanel() {
     try {
       const body = { did, ext };
       const res = editing
-        ? await api<{ did: string }>(`/api/provisioning/dids/${editing.id}`, { method: 'PUT', body })
-        : await api<{ did: string }>('/api/provisioning/dids', { method: 'POST', body });
+        ? await api<WriteResult>(`/api/provisioning/dids/${editing.id}`, { method: 'PUT', body })
+        : await api<WriteResult>('/api/provisioning/dids', { method: 'POST', body });
       setModalOpen(false);
-      setMessage({
-        tone: 'success',
-        text: editing
+      setMessage(withWarnings(
+        editing
           ? t('dids.updated', 'DID {{did}} updated', { did: formatDid(res.did) })
           : t('dids.created', 'DID {{did}} added', { did: formatDid(res.did) }),
-      });
+        res.warnings,
+      ));
       await load();
     } catch (err) {
       setFormError(messageOf(err, t('dids.saveFailed', 'Could not save the DID')));
@@ -181,8 +187,8 @@ export function DidsPanel() {
     });
     if (!ok) return;
     try {
-      await api(`/api/provisioning/dids/${row.id}`, { method: 'DELETE' });
-      setMessage({ tone: 'success', text: t('dids.deleted', 'DID {{did}} deleted', { did: formatDid(row.did) }) });
+      const res = await api<WriteResult>(`/api/provisioning/dids/${row.id}`, { method: 'DELETE' });
+      setMessage(withWarnings(t('dids.deleted', 'DID {{did}} deleted', { did: formatDid(row.did) }), res.warnings));
       await load();
     } catch (err) {
       setMessage({ tone: 'error', text: messageOf(err, t('dids.deleteFailed', 'Could not delete the DID')) });

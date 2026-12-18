@@ -339,9 +339,18 @@ export async function getExtension(ext: string): Promise<ExtensionDetail | null>
 
 export interface ProvisioningOptions {
   companies: { cdr: number; company: string }[];
-  dialplans: string[];
+  dialplans: { value: string; label: string }[];
   gui_privs: readonly string[];
 }
+
+/** The four outbound-calling levels PhoneManager offers (its DisplayEditor.php); Long Distance is its default. */
+export const DIALPLANS: readonly { value: string; label: string }[] = [
+  { value: 'campus-intl', label: 'International' },
+  { value: 'campus-ld', label: 'Long Distance' },
+  { value: 'campus-local', label: 'Local Area' },
+  { value: 'campus', label: 'Campus' },
+];
+export const DEFAULT_DIALPLAN = 'campus-ld';
 
 export async function getOptions(): Promise<ProvisioningOptions> {
   const [companies, dialplans] = await Promise.all([
@@ -350,7 +359,11 @@ export async function getOptions(): Promise<ProvisioningOptions> {
   ]);
   return {
     companies: companies.map((c) => ({ cdr: Number(c.cdr), company: String(c.company) })),
-    dialplans: dialplans.map((d) => String(d.priv)),
+    // The standard four, plus any other value already in use so those extensions can still be edited.
+    dialplans: [
+      ...DIALPLANS,
+      ...dialplans.map((d) => String(d.priv)).filter((v) => !DIALPLANS.some((x) => x.value === v)).map((v) => ({ value: v, label: v })),
+    ],
     gui_privs: GUI_PRIVS,
   };
 }

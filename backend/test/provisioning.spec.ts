@@ -314,4 +314,15 @@ describe('ProvisioningController', () => {
     expect(res.data.voicemail_settings.password).toBe(SECRET_MASK);
     expect(res.data.conference.pin).toBe(SECRET_MASK);
   });
+
+  it('always offers the four standard dialplans, plus any other value already in use', async () => {
+    q.mockImplementation(async (sql: string) => {
+      if (/FROM companys/.test(sql)) return [{ cdr: 7, company: 'ACME' }];
+      if (/DISTINCT priv/.test(sql)) return [{ priv: 'campus-ld' }, { priv: 'legacy-x' }];
+      return [];
+    });
+    const res = (await ctl.getOptions()) as { data: prov.ProvisioningOptions };
+    expect(res.data.dialplans.map((d) => d.value)).toEqual(['campus-intl', 'campus-ld', 'campus-local', 'campus', 'legacy-x']);
+    expect(res.data.dialplans[1]).toEqual({ value: 'campus-ld', label: 'Long Distance' });
+  });
 });

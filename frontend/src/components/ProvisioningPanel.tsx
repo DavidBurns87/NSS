@@ -41,7 +41,7 @@ interface ExtensionDetail extends ExtensionRow {
 
 interface Options {
   companies: { cdr: number; company: string }[];
-  dialplans: string[];
+  dialplans: { value: string; label: string }[];
   gui_privs: string[];
 }
 
@@ -180,7 +180,7 @@ export function ProvisioningPanel() {
   function openCreate() {
     setEditing(null);
     setFormError(null);
-    setForm({ ...BLANK, cdr: options?.companies[0] ? String(options.companies[0].cdr) : '', dialplan: options?.dialplans[0] ?? '' });
+    setForm({ ...BLANK, cdr: options?.companies[0] ? String(options.companies[0].cdr) : '', dialplan: options?.dialplans.some((d) => d.value === 'campus-ld') ? 'campus-ld' : options?.dialplans[0]?.value ?? '' });
     setModalOpen(true);
   }
 
@@ -251,7 +251,10 @@ export function ProvisioningPanel() {
   );
 
   const companyOptions = (options?.companies ?? []).map((c) => ({ value: String(c.cdr), label: `${c.company} (${c.cdr})` }));
-  const dialplanOptions = Array.from(new Set([...(options?.dialplans ?? []), ...(form.dialplan ? [form.dialplan] : [])])).map((d) => ({ value: d, label: d }));
+  const dialplanOptions = [
+    ...(options?.dialplans ?? []),
+    ...(form.dialplan && !options?.dialplans.some((d) => d.value === form.dialplan) ? [{ value: form.dialplan, label: form.dialplan }] : []),
+  ];
 
   return (
     <Page

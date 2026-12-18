@@ -22,17 +22,38 @@ reports the database error.
 
 ## Phone files
 
-When an extension that has a phone is saved or deleted, OpDesk runs PhoneManager's own
-`CreatePhoneConfigs()` / `EditAssocConfigs()` from the command line to rebuild the files in
-`/tftpboot`, `/var/lib/asterisk/phoneprov` and `/etc/asterisk/res_digium_phone.conf`.
+When a phone, an association or an extension that has a phone is saved or deleted, the phone's
+files are rebuilt in `/tftpboot`, `/home/polycom`, `/var/lib/asterisk/phoneprov`,
+`/var/lib/asterisk/digium_phones` and `/etc/asterisk/res_digium_phone.conf`.
+
+OpDesk can write them itself (the generators in `backend/src/services/phonegen/`, tested
+byte for byte against what PhoneManager's PHP writes) or ask PhoneManager's PHP to do it. The
+choice is made per vendor, so each can be switched over after a few real phones have been checked.
 
 | Setting (`backend/.env`) | Default | Meaning |
 | --- | --- | --- |
-| `PHONEMGR_DIR` | `/var/www/html/PhoneManager` | Where PhoneManager's PHP files live |
-| `PHONEMGR_PHP` | `php` | The PHP binary to run |
+| `PHONEGEN_TS_TYPES` | empty | Vendors OpDesk generates itself, comma separated: `digium`, `digiump`, `yealink`, `polycom`. Any other phone type still uses PhoneManager's PHP. Empty = PHP for everything. |
+| `PHONE_SERVER_IP` | none | The PBX address written into P series phone files (the value that is hard-coded in PhoneConfigs.php). Required for `digiump`. |
+| `POLYCOM_ADMIN_PASSWORD` | none | Admin password written into Polycom `phone_<mac>.cfg`. Required for `polycom`. |
+| `POLYCOM_USER_PASSWORD` | none | User password written into Polycom `phone_<mac>.cfg`. Required for `polycom`. |
+| `PHONEMGR_DIR` | `/var/www/html/PhoneManager` | Where PhoneManager's PHP files live (only for vendors not listed above) |
+| `PHONEMGR_PHP` | `php` | The PHP binary to run (same) |
+
+Switching a vendor over: set the variables it needs, add the vendor to `PHONEGEN_TS_TYPES`,
+restart OpDesk, save one phone of that type in OpDesk and compare its files with the ones PHP
+wrote (`diff`). To go back, remove the vendor from the list.
 
 If the files cannot be rebuilt, the database change still stands and the page shows a
-warning with the reason. Save again after fixing it, or rebuild from PhoneManager.
+warning with the reason. Save the phone again after fixing it.
+
+### Adding a vendor
+
+1. Add its template rows to `asterisk.features` (MAC `00:00:00:00:00:00`) and its
+   firmware releases to `general`, so the Phones tab offers it.
+2. Write `backend/src/services/phonegen/<vendor>.ts` exporting a generator: a function from the
+   phone's data to the list of files to write.
+3. Add one line to `GENERATORS` in `phonegen/index.ts`, and a scenario to
+   `backend/test/fixtures/phonegen/scenarios.json`.
 
 ## Rules the page enforces
 

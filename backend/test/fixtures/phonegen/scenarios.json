@@ -1,0 +1,591 @@
+[
+ {
+  "id": "digium-1line",
+  "type": "digium",
+  "code": "D62-2_6_1",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "BLF",
+    "on"
+   ],
+   [
+    "Expansion",
+    "off"
+   ],
+   [
+    "ICOM",
+    "on"
+   ],
+   [
+    "MissedCalls",
+    "off"
+   ],
+   [
+    "OTR",
+    "off"
+   ],
+   [
+    "Ringtone",
+    "on"
+   ],
+   [
+    "SendToVM",
+    "on"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "2001",
+    "callerid": "\"Alice Smith\" <2001>",
+    "secret": "pwA2001x",
+    "mailbox": "2001@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:01"
+ },
+ {
+  "id": "digium-2line-remote-logo",
+  "type": "digium",
+  "code": "D65-2_6_1",
+  "gmt": -5,
+  "ringtone": "Chimes",
+  "companies": [
+   {
+    "cdr": 7,
+    "company": "Remote Office North",
+    "mcastport": "5566"
+   }
+  ],
+  "features": [
+   [
+    "BLF",
+    "off"
+   ],
+   [
+    "Expansion",
+    "on"
+   ],
+   [
+    "ICOM",
+    "off"
+   ],
+   [
+    "MissedCalls",
+    "on"
+   ],
+   [
+    "OTR",
+    "on"
+   ],
+   [
+    "Ringtone",
+    "on"
+   ],
+   [
+    "SendToVM",
+    "on"
+   ]
+  ],
+  "assets": [
+   "/var/www/html/digium_phone_files/d65-2_6_1-7.png"
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "2101",
+    "callerid": "\"Front Desk\" <2101>",
+    "secret": "pwB2101y",
+    "mailbox": "2101@default",
+    "cdr": 7
+   },
+   {
+    "line": 2,
+    "ext": "2102",
+    "callerid": "\"Madonna\" <2102>",
+    "secret": "pwB2102z",
+    "mailbox": "",
+    "cdr": 7
+   }
+  ],
+  "mac": "00:15:65:aa:bb:02"
+ },
+ {
+  "id": "digium-no-feature-rows",
+  "type": "digium",
+  "code": "D62-2_6_1",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "2201",
+    "callerid": "\"Carol O'Neil\" <2201>",
+    "secret": "pwC2201q",
+    "mailbox": "2201@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:03"
+ },
+ {
+  "id": "digium-custom-ringtones",
+  "type": "digium",
+  "code": "D62-2_6_1",
+  "gmt": -6,
+  "ringtone": "Jingle",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "Ringtone",
+    "on"
+   ],
+   [
+    "SendToVM",
+    "off"
+   ]
+  ],
+  "customringtones": [
+   {
+    "name": "MyTone",
+    "filename": "mytone.wav"
+   },
+   {
+    "name": "Other",
+    "filename": "other.wav"
+   }
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "2301",
+    "callerid": "\"Dan Lee\" <2301>",
+    "secret": "pwD2301w",
+    "mailbox": "2301@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:04"
+ },
+ {
+  "id": "digiump-1line",
+  "type": "digiump",
+  "code": "P315-4_27_4",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "CallWait",
+    "on"
+   ],
+   [
+    "DimBacklight",
+    "off"
+   ],
+   [
+    "ICOM",
+    "on"
+   ],
+   [
+    "MissedCalls",
+    "on"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "3001",
+    "callerid": "\"Alice Smith\" <3001>",
+    "secret": "pwP3001x",
+    "mailbox": "3001@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:05"
+ },
+ {
+  "id": "digiump-2line-logo",
+  "type": "digiump",
+  "code": "P320-4_27_4",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "CallWait",
+    "off"
+   ],
+   [
+    "DimBacklight",
+    "on"
+   ],
+   [
+    "ICOM",
+    "off"
+   ],
+   [
+    "MissedCalls",
+    "off"
+   ]
+  ],
+  "assets": [
+   "/var/www/html/digium_phone_files/P320-12.png"
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "3101",
+    "callerid": "\"Bob Jones\" <3101>",
+    "secret": "pwP3101y",
+    "mailbox": "3101@default",
+    "cdr": 12
+   },
+   {
+    "line": 2,
+    "ext": "3102",
+    "callerid": "\"Carol Diaz\" <3102>",
+    "secret": "pwP3102z",
+    "mailbox": "3102@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:06"
+ },
+ {
+  "id": "digiump-no-company",
+  "type": "digiump",
+  "code": "P310-4_27_4",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [],
+  "features": [
+   [
+    "CallWait",
+    "on"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "3201",
+    "callerid": "\"Eve Adams\" <3201>",
+    "secret": "pwP3201q",
+    "mailbox": "3201@default",
+    "cdr": 99
+   }
+  ],
+  "mac": "00:15:65:aa:bb:07"
+ },
+ {
+  "id": "yealink-1line",
+  "type": "yealink",
+  "code": "T40G-76.84.0.20.rom",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "CallWait",
+    "off"
+   ],
+   [
+    "dnd",
+    "off"
+   ],
+   [
+    "FwdKey",
+    "off"
+   ],
+   [
+    "MenuLock",
+    "on"
+   ],
+   [
+    "MissedCalls",
+    "off"
+   ],
+   [
+    "MWChirp",
+    "off"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "4001",
+    "callerid": "\"Alice Smith\" <4001>",
+    "secret": "pwY4001x",
+    "mailbox": "4001@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:08"
+ },
+ {
+  "id": "yealink-2line-allon",
+  "type": "yealink",
+  "code": "T40G-76.84.0.20.rom",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "CallWait",
+    "on"
+   ],
+   [
+    "dnd",
+    "on"
+   ],
+   [
+    "FwdKey",
+    "on"
+   ],
+   [
+    "MenuLock",
+    "off"
+   ],
+   [
+    "MissedCalls",
+    "on"
+   ],
+   [
+    "MWChirp",
+    "on"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "4101",
+    "callerid": "\"Bob Jones\" <4101>",
+    "secret": "pwY4101y",
+    "mailbox": "4101@default",
+    "cdr": 12
+   },
+   {
+    "line": 2,
+    "ext": "4102",
+    "callerid": "\"Carol Diaz\" <4102>",
+    "secret": "pwY4102z",
+    "mailbox": "4102@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:15:65:aa:bb:09"
+ },
+ {
+  "id": "polycom-327-1line",
+  "type": "polycom",
+  "code": "3.2.7.ld",
+  "gmt": -6,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "BLF",
+    "off"
+   ],
+   [
+    "dnd",
+    "on"
+   ],
+   [
+    "ICOM",
+    "on"
+   ],
+   [
+    "MissedCalls",
+    "off"
+   ],
+   [
+    "MWChirp",
+    "off"
+   ],
+   [
+    "VMDirect",
+    "on"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "5001",
+    "callerid": "\"Alice Smith\" <5001>",
+    "secret": "pwQ5001x",
+    "mailbox": "5001@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:04:f2:aa:bb:0a"
+ },
+ {
+  "id": "polycom-4011-2line-nomailbox",
+  "type": "polycom",
+  "code": "4.0.11.ld",
+  "gmt": -5,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "BLF",
+    "on"
+   ],
+   [
+    "dnd",
+    "on"
+   ],
+   [
+    "ICOM",
+    "off"
+   ],
+   [
+    "MissedCalls",
+    "on"
+   ],
+   [
+    "MWChirp",
+    "on"
+   ],
+   [
+    "VMDirect",
+    "off"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "5101",
+    "callerid": "\"Bob Jones\" <5101>",
+    "secret": "pwQ5101y",
+    "mailbox": "5101@default",
+    "cdr": 12
+   },
+   {
+    "line": 2,
+    "ext": "5102",
+    "callerid": "\"Carol Diaz\" <5102>",
+    "secret": "pwQ5102z",
+    "mailbox": "",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:04:f2:aa:bb:0b"
+ },
+ {
+  "id": "polycom-327-3line",
+  "type": "polycom",
+  "code": "3.2.7.ld",
+  "gmt": 5.5,
+  "ringtone": "Digium",
+  "companies": [
+   {
+    "cdr": 12,
+    "company": "ACME Corp",
+    "mcastport": "5555"
+   }
+  ],
+  "features": [
+   [
+    "MWChirp",
+    "off"
+   ],
+   [
+    "VMDirect",
+    "off"
+   ],
+   [
+    "FwdKey",
+    "on"
+   ]
+  ],
+  "lines": [
+   {
+    "line": 1,
+    "ext": "5201",
+    "callerid": "\"Dan Lee\" <5201>",
+    "secret": "pwQ5201x",
+    "mailbox": "5201@default",
+    "cdr": 12
+   },
+   {
+    "line": 2,
+    "ext": "5202",
+    "callerid": "\"Eve Adams\" <5202>",
+    "secret": "pwQ5202y",
+    "mailbox": "5202@default",
+    "cdr": 12
+   },
+   {
+    "line": 3,
+    "ext": "5203",
+    "callerid": "\"Fay Wong\" <5203>",
+    "secret": "pwQ5203z",
+    "mailbox": "5203@default",
+    "cdr": 12
+   }
+  ],
+  "mac": "00:04:f2:aa:bb:0c"
+ }
+]

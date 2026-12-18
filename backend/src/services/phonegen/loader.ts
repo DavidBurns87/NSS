@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import { env } from '../../core/config';
 import { query, queryOne } from '../../db/pool';
-import type { CustomRingtone, PhoneContext, PhoneFeature, PhoneGenSettings, PhoneLine } from './types';
+import type { PhoneContext, PhoneFeature, PhoneGenSettings, PhoneLine } from './types';
 import { distinctLines, primaryLine } from './util';
 
 export function loadSettings(): PhoneGenSettings {
@@ -35,8 +35,6 @@ export async function loadContext(mac: string): Promise<PhoneContext | null> {
 
   const first = primaryLine(distinctLines(lines));
   const companyRow = first ? await queryOne('SELECT company, mcastport FROM companys WHERE cdr = ?', [first.cdr], 'pbx') : null;
-  const ringRows = await query('SELECT mac, name, filename FROM customringtones', [], 'pbx');
-  const customRingtones: CustomRingtone[] = ringRows.map((r) => ({ mac: str(r.mac), name: str(r.name), filename: str(r.filename) }));
 
   return {
     mac,
@@ -47,7 +45,6 @@ export async function loadContext(mac: string): Promise<PhoneContext | null> {
     lines,
     features,
     company: companyRow ? { company: str(companyRow.company), mcastport: str(companyRow.mcastport) } : null,
-    customRingtones,
     settings: loadSettings(),
     assetExists: (p) => fs.existsSync(p),
   };

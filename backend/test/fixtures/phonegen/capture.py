@@ -68,8 +68,6 @@ def main():
         stmts.append(f"INSERT INTO phones (mac,description,owner,type,code,GMT,ringtone) VALUES ({sql_quote(mac)},'x','UNASSIGNED',{sql_quote(sc['type'])},{sql_quote(sc['code'])},{sc['gmt']},{sql_quote(sc['ringtone'])});")
         for f, v in sc['features']:
             stmts.append(f"INSERT INTO features (mac,type,feature,initval) VALUES ({sql_quote(mac)},{sql_quote(sc['type'])},{sql_quote(f)},{sql_quote(v)});")
-        for r in sc.get('customringtones', []):
-            stmts.append(f"INSERT INTO customringtones (mac,name,filename) VALUES ({sql_quote(mac)},{sql_quote(r['name'])},{sql_quote(r['filename'])});")
         for ln in sc['lines']:
             stmts.append("INSERT INTO nss_conf (name,password,mailboxes,callerid,accountcode,mac,line) VALUES "
                          f"({sql_quote(ln['ext'])},{sql_quote(ln['secret'])},{sql_quote(ln['mailbox'])},{sql_quote(ln['callerid'])},{sql_quote(ln['cdr'])},{sql_quote(mac)},{ln['line']});")
@@ -96,6 +94,8 @@ def main():
             for dp, _, names in os.walk(d):
                 for n in names:
                     p = os.path.join(dp, n)
+                    if n == 'ringtones.cfg':
+                        continue  # OpDesk no longer writes the shared custom-ringtone file
                     files[p] = sanitize(open(p, encoding='utf-8', errors='surrogateescape', newline='').read())
         if os.path.exists(CONF):
             files[CONF] = sanitize(open(CONF, encoding='utf-8', newline='').read())

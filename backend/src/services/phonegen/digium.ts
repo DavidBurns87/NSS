@@ -2,7 +2,6 @@
  * Digium D series (D40, D50, D62, D65, D70...): res_digium_phone profiles.
  *
  *   /var/lib/asterisk/phoneprov/phone_<line 1 ext>.cfg   the phone and its lines
- *   /var/lib/asterisk/phoneprov/ringtones.cfg            shared, rewritten on every run
  *   /etc/asterisk/res_digium_phone.conf                  gets an #include for the profile
  *
  * Ported from PhoneManager's EditAssocConfigs (digium branch).
@@ -63,24 +62,8 @@ export function generateDigium(ctx: PhoneContext): GenResult {
 
   const profile = `${PHONEPROV_DIR}/phone_${first.ext}.cfg`;
   result.files.push({ path: profile, content: out });
-  result.files.push({ path: `${PHONEPROV_DIR}/ringtones.cfg`, content: ringtonesFile(ctx) });
   result.includeAdd.push(profile);
   return result;
-}
-
-/**
- * ringtones.cfg. PhoneManager compared each custom ringtone's MAC with the phone using a pattern
- * that can never match, so it never read a row's own name or file: every row came out as the
- * phone's own ringtone with an empty filename. That is reproduced here exactly, so a phone's files
- * do not change when it moves from PhoneManager to OpDesk. With no custom ringtones the file is
- * empty, as before.
- */
-function ringtonesFile(ctx: PhoneContext): string {
-  let out = '';
-  for (let i = 0; i < ctx.customRingtones.length; i++) {
-    out += `[${ctx.ringtone}]\ntype=ringtone\nalias=${ctx.ringtone}\nfilename=\n\n`;
-  }
-  return out;
 }
 
 export const digiumGenerator: VendorGenerator = {

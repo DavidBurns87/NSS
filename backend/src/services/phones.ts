@@ -182,7 +182,6 @@ export interface PhoneSummary {
 export interface PhoneDetail extends PhoneSummary {
   ringtone: string;
   features: Record<string, boolean>;
-  custom_ringtones: string[];
 }
 
 function summaryOf(r: Row): PhoneSummary {
@@ -216,18 +215,16 @@ export async function getPhone(macIn: string): Promise<PhoneDetail | null> {
   if (!mac || mac === TEMPLATE_MAC) return null;
   const row = await queryOne('SELECT mac, description, owner, type, code, GMT, ringtone FROM phones WHERE mac = ?', [mac], 'pbx');
   if (!row) return null;
-  const [owners, exts, rows, custom, options] = await Promise.all([
+  const [owners, exts, rows, options] = await Promise.all([
     query('SELECT owner FROM owners WHERE mac = ? ORDER BY owner', [mac], 'pbx'),
     query('SELECT name, line FROM nss_conf WHERE mac = ? ORDER BY line, name', [mac], 'pbx'),
     query('SELECT feature, initval FROM features WHERE mac = ?', [mac], 'pbx'),
-    query('SELECT name FROM customringtones WHERE mac = ? ORDER BY name', [mac], 'pbx'),
     getPhoneOptions(),
   ]);
   const detail: PhoneDetail = {
     ...summaryOf(row),
     ringtone: str(row.ringtone) || DEFAULT_RINGTONE,
     features: {},
-    custom_ringtones: custom.map((c) => str(c.name)),
   };
   detail.extra_owners = owners.map((o) => str(o.owner));
   detail.extensions = exts.map((e) => ({ ext: str(e.name), line: Number(e.line) || 0 }));
@@ -256,8 +253,7 @@ async function checkChoices(input: PhoneInput, type: string, current: { code?: s
     throw new ProvisioningError(400, `Code release ${input.code} is not available for ${type} phones`);
   }
   if (!options.ringtones.includes(input.ringtone) && input.ringtone !== current.ringtone) {
-    const custom = await queryOne('SELECT name FROM customringtones WHERE mac = ? AND name = ?', [input.mac, input.ringtone], 'pbx');
-    if (!custom) throw new ProvisioningError(400, `Unknown ringtone: ${input.ringtone}`);
+    throw new ProvisioningError(400, `Unknown ringtone: ${input.ringtone}`);
   }
   for (const name of Object.keys(input.features)) {
     if (!template.some((t) => t.feature.toLowerCase() === name.toLowerCase())) {

@@ -2,32 +2,21 @@
  "digium-1line": {
   "files": {
    "/etc/asterisk/res_digium_phone.conf": "#include /var/lib/asterisk/phoneprov/phone_2001.cfg\n",
-   "/var/lib/asterisk/phoneprov/phone_2001.cfg": "[001565aabb01](timeInfo,parkInfo,contactInfo,NSSInfo,globalRingtones,alertInfo,LCDNoDim,d62-2_6_1-logo)\ntype=phone\nmac=001565aabb01\nfirmware=d62-2_6_1\ncontact=2001.xml\nblf_items=2001.xml\ndisplay_mc_notification=no\nrecord_own_calls=no\nsend_to_vm=yes\nactive_ringtone=Digium\nline=2001\n\n[2001](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Alice\nlast_name=Smith\nline_label=2001\nmailbox=2001@default\nsecret=pwA2001x\n\n",
-   "/var/lib/asterisk/phoneprov/ringtones.cfg": ""
+   "/var/lib/asterisk/phoneprov/phone_2001.cfg": "[001565aabb01](timeInfo,parkInfo,contactInfo,NSSInfo,globalRingtones,alertInfo,LCDNoDim,d62-2_6_1-logo)\ntype=phone\nmac=001565aabb01\nfirmware=d62-2_6_1\ncontact=2001.xml\nblf_items=2001.xml\ndisplay_mc_notification=no\nrecord_own_calls=no\nsend_to_vm=yes\nactive_ringtone=Digium\nline=2001\n\n[2001](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Alice\nlast_name=Smith\nline_label=2001\nmailbox=2001@default\nsecret=pwA2001x\n\n"
   },
   "mac": "00:15:65:aa:bb:01"
  },
  "digium-2line-remote-logo": {
   "files": {
    "/etc/asterisk/res_digium_phone.conf": "#include /var/lib/asterisk/phoneprov/phone_2101.cfg\n",
-   "/var/lib/asterisk/phoneprov/phone_2101.cfg": "[001565aabb02](timeInfo,parkInfo,contactInfo,NSSExtInfo,globalRingtones,alertInfo,LCDNoDim,d65-2_6_1-7)\ntype=phone\nmac=001565aabb02\nfirmware=d65-2_6_1\nexpansion_enabled=yes\ndisplay_mc_notification=yes\nrecord_own_calls=yes\nsend_to_vm=yes\nactive_ringtone=Chimes\nline=2101\nline=2102\n\n[2101](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Front\nlast_name=Desk\nline_label=2101\nmailbox=2101@default\nsecret=pwB2101y\n\n[2102](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Madonna\nlast_name=\nline_label=2102\nmailbox=\nsecret=pwB2102z\n\n",
-   "/var/lib/asterisk/phoneprov/ringtones.cfg": ""
+   "/var/lib/asterisk/phoneprov/phone_2101.cfg": "[001565aabb02](timeInfo,parkInfo,contactInfo,NSSExtInfo,globalRingtones,alertInfo,LCDNoDim,d65-2_6_1-7)\ntype=phone\nmac=001565aabb02\nfirmware=d65-2_6_1\nexpansion_enabled=yes\ndisplay_mc_notification=yes\nrecord_own_calls=yes\nsend_to_vm=yes\nactive_ringtone=Chimes\nline=2101\nline=2102\n\n[2101](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Front\nlast_name=Desk\nline_label=2101\nmailbox=2101@default\nsecret=pwB2101y\n\n[2102](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Madonna\nlast_name=\nline_label=2102\nmailbox=\nsecret=pwB2102z\n\n"
   },
   "mac": "00:15:65:aa:bb:02"
- },
- "digium-custom-ringtones": {
-  "files": {
-   "/etc/asterisk/res_digium_phone.conf": "#include /var/lib/asterisk/phoneprov/phone_2301.cfg\n",
-   "/var/lib/asterisk/phoneprov/phone_2301.cfg": "[001565aabb04](timeInfo,parkInfo,contactInfo,NSSInfo,globalRingtones,alertInfo,LCDNoDim,d62-2_6_1-logo)\ntype=phone\nmac=001565aabb04\nfirmware=d62-2_6_1\nsend_to_vm=no\nactive_ringtone=Jingle\nline=2301\n\n[2301](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Dan\nlast_name=Lee\nline_label=2301\nmailbox=2301@default\nsecret=pwD2301w\n\n",
-   "/var/lib/asterisk/phoneprov/ringtones.cfg": "[Jingle]\ntype=ringtone\nalias=Jingle\nfilename=\n\n[Jingle]\ntype=ringtone\nalias=Jingle\nfilename=\n\n"
-  },
-  "mac": "00:15:65:aa:bb:04"
  },
  "digium-no-feature-rows": {
   "files": {
    "/etc/asterisk/res_digium_phone.conf": "#include /var/lib/asterisk/phoneprov/phone_2201.cfg\n",
-   "/var/lib/asterisk/phoneprov/phone_2201.cfg": "[001565aabb03](timeInfo,parkInfo,contactInfo,NSSInfo,globalRingtones,alertInfo,LCDNoDim,d62-2_6_1-logo)\ntype=phone\nmac=001565aabb03\nfirmware=d62-2_6_1\nactive_ringtone=Digium\nline=2201\n\n[2201](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Carol\nlast_name=O'Neil\nline_label=2201\nmailbox=2201@default\nsecret=pwC2201q\n\n",
-   "/var/lib/asterisk/phoneprov/ringtones.cfg": ""
+   "/var/lib/asterisk/phoneprov/phone_2201.cfg": "[001565aabb03](timeInfo,parkInfo,contactInfo,NSSInfo,globalRingtones,alertInfo,LCDNoDim,d62-2_6_1-logo)\ntype=phone\nmac=001565aabb03\nfirmware=d62-2_6_1\nactive_ringtone=Digium\nline=2201\n\n[2201](digitmapInfo,contextInfo,registrationInfo)\ntype=line\nfirst_name=Carol\nlast_name=O'Neil\nline_label=2201\nmailbox=2201@default\nsecret=pwC2201q\n\n"
   },
   "mac": "00:15:65:aa:bb:03"
  },

@@ -27,12 +27,6 @@ export interface PhoneFeature {
   value: string;
 }
 
-export interface CustomRingtone {
-  mac: string;
-  name: string;
-  filename: string;
-}
-
 /** Site-wide values that come from the environment, never from source code. */
 export interface PhoneGenSettings {
   /** PHONE_SERVER_IP: the PBX address the phones are pointed at. */
@@ -58,8 +52,6 @@ export interface PhoneContext {
   features: PhoneFeature[];
   /** The company whose CDR number the first line carries, when there is one. */
   company: { company: string; mcastport: string } | null;
-  /** Every row of customringtones (the D series writes them all to one shared file). */
-  customRingtones: CustomRingtone[];
   settings: PhoneGenSettings;
   /** Does this file exist on the server? (Used to pick a per-company logo.) */
   assetExists: (path: string) => boolean;

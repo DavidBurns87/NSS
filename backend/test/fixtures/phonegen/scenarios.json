@@ -147,51 +147,6 @@
   "mac": "00:15:65:aa:bb:03"
  },
  {
-  "id": "digium-custom-ringtones",
-  "type": "digium",
-  "code": "D62-2_6_1",
-  "gmt": -6,
-  "ringtone": "Jingle",
-  "companies": [
-   {
-    "cdr": 12,
-    "company": "ACME Corp",
-    "mcastport": "5555"
-   }
-  ],
-  "features": [
-   [
-    "Ringtone",
-    "on"
-   ],
-   [
-    "SendToVM",
-    "off"
-   ]
-  ],
-  "customringtones": [
-   {
-    "name": "MyTone",
-    "filename": "mytone.wav"
-   },
-   {
-    "name": "Other",
-    "filename": "other.wav"
-   }
-  ],
-  "lines": [
-   {
-    "line": 1,
-    "ext": "2301",
-    "callerid": "\"Dan Lee\" <2301>",
-    "secret": "pwD2301w",
-    "mailbox": "2301@default",
-    "cdr": 12
-   }
-  ],
-  "mac": "00:15:65:aa:bb:04"
- },
- {
   "id": "digiump-1line",
   "type": "digiump",
   "code": "P315-4_27_4",

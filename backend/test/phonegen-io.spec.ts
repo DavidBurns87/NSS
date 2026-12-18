@@ -39,7 +39,6 @@ function ctx(over: Partial<PhoneContext> = {}): PhoneContext {
     ],
     features: [],
     company: null,
-    customRingtones: [],
     settings: { serverIp: '192.0.2.10', polycomAdminPassword: 'a', polycomUserPassword: 'u' },
     assetExists: () => false,
     ...over,
@@ -181,14 +180,12 @@ describe('loader', () => {
     process.env.PHONE_SERVER_IP = ' 192.0.2.10 ';
     q1.mockResolvedValueOnce({ type: 'digiump', code: 'P320-12', GMT: -6, ringtone: 'Digium' }).mockResolvedValueOnce({ company: 'Acme', mcastport: 5555 });
     q.mockResolvedValueOnce([{ line: 1, name: '3101', callerid: '"A B" <3101>', password: 'pw', mailboxes: null, accountcode: 12 }])
-      .mockResolvedValueOnce([{ feature: 'BLF', initval: 'on' }])
-      .mockResolvedValueOnce([{ mac: 'm', name: 'n', filename: 'f' }]);
+      .mockResolvedValueOnce([{ feature: 'BLF', initval: 'on' }]);
     const c = (await loadContext('00:15:65:aa:bb:cc'))!;
     expect(c.lines).toEqual([{ line: 1, ext: '3101', callerid: '"A B" <3101>', secret: 'pw', mailbox: '', cdr: '12' }]);
     expect(c.company).toEqual({ company: 'Acme', mcastport: '5555' });
     expect(c.settings.serverIp).toBe('192.0.2.10');
     expect(c.features).toEqual([{ feature: 'BLF', value: 'on' }]);
-    expect(c.customRingtones).toEqual([{ mac: 'm', name: 'n', filename: 'f' }]);
     const sqls = q.mock.calls.map((a) => a[0] as string);
     expect(sqls[0]).toMatch(/FROM nss_conf WHERE mac = \? ORDER BY line/);
     expect(sqls[1]).toMatch(/FROM features WHERE mac = \?$/);

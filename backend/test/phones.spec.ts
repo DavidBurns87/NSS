@@ -172,11 +172,6 @@ describe('createPhone', () => {
     expect(ex).not.toHaveBeenCalled();
   });
 
-  it('accepts a custom ringtone uploaded for this phone', async () => {
-    q1.mockImplementation(async (sql: string) => (/FROM customringtones/.test(sql) ? { name: 'MyTone' } : null));
-    await expect(phones.createPhone(phones.parsePhoneInput({ ...BODY, ringtone: 'MyTone' }, 'create'))).resolves.toBeDefined();
-  });
-
   it('removes what it wrote when a statement fails', async () => {
     let n = 0;
     ex.mockImplementation(async () => {
@@ -284,13 +279,12 @@ describe('phone routes', () => {
       if (/FROM owners/.test(sql)) return [{ owner: 'Bob' }];
       if (/FROM nss_conf/.test(sql)) return [{ name: '2001', line: 1 }];
       if (/FROM features WHERE mac = \?$/.test(sql)) return [{ feature: 'BLF', initval: 'off' }];
-      if (/FROM customringtones/.test(sql)) return [{ name: 'MyTone' }];
       return [];
     });
     const res = (await ctl.getPhone(req({ params: { mac: '00:15:65:AA:BB:CC' } }))) as { data: phones.PhoneDetail };
     expect(res.data).toMatchObject({
       mac: '00:15:65:aa:bb:cc', type: 'digium', owner: 'Alice', extra_owners: ['Bob'], gmt: -6,
-      extensions: [{ ext: '2001', line: 1 }], custom_ringtones: ['MyTone'],
+      extensions: [{ ext: '2001', line: 1 }],
       features: { BLF: false, OTR: false, Ringtone: true },
     });
   });

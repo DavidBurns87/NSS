@@ -1,7 +1,7 @@
 /**
  * The generators against the files PhoneManager's PHP wrote for the same phones.
  *
- * test/fixtures/phonegen/scenarios.json describes 12 phones; expected.json holds every file the
+ * test/fixtures/phonegen/scenarios.json describes 11 phones; expected.json holds every file the
  * PHP produced for them (capture.py regenerates it from PhoneManager). Each generator must
  * produce those files byte for byte.
  */
@@ -27,7 +27,6 @@ interface Scenario {
   companies: { cdr: number; company: string; mcastport: string }[];
   features: [string, string][];
   assets?: string[];
-  customringtones?: { name: string; filename: string }[];
   lines: { line: number; ext: string; callerid: string; secret: string; mailbox: string; cdr: number }[];
 }
 
@@ -43,7 +42,6 @@ function contextFor(sc: Scenario): PhoneContext {
     lines: sc.lines.map((l) => ({ line: l.line, ext: l.ext, callerid: l.callerid, secret: l.secret, mailbox: l.mailbox, cdr: String(l.cdr) })),
     features: sc.features.map(([feature, value]) => ({ feature, value })),
     company: company ? { company: company.company, mcastport: company.mcastport } : null,
-    customRingtones: (sc.customringtones ?? []).map((r) => ({ mac: sc.mac, name: r.name, filename: r.filename })),
     settings: { serverIp: '192.0.2.10', polycomAdminPassword: 'test-admin-password', polycomUserPassword: 'test-user-password' },
     assetExists: (p) => (sc.assets ?? []).includes(p),
   };
@@ -66,7 +64,7 @@ function run(sc: Scenario): Record<string, string> {
 
 describe('phone generators match PhoneManager byte for byte', () => {
   it('has a golden entry for every scenario', () => {
-    expect(scenarios.length).toBeGreaterThanOrEqual(12);
+    expect(scenarios.length).toBeGreaterThanOrEqual(11);
     for (const sc of scenarios) expect(expected[sc.id]).toBeDefined();
   });
 

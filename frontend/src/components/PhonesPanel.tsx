@@ -21,7 +21,6 @@ interface PhoneRow {
 interface PhoneDetail extends PhoneRow {
   ringtone: string;
   features: Record<string, boolean>;
-  custom_ringtones: string[];
 }
 
 interface FeatureTemplate { feature: string; label: string; init: boolean }
@@ -211,7 +210,7 @@ export function PhonesPanel({ tabs }: { tabs?: React.ReactNode }) {
   // A phone keeps working with a release or ringtone that has since left the lists, so show it.
   const withCurrent = (list: string[], current: string) => [...list, ...(current && !list.includes(current) ? [current] : [])].map((v) => ({ value: v, label: v }));
   const codeOptions = withCurrent(options?.codes[form.type] ?? [], form.code);
-  const ringtoneOptions = withCurrent([...(options?.ringtones ?? []), ...(editing?.custom_ringtones ?? [])], form.ringtone);
+  const ringtoneOptions = withCurrent(options?.ringtones ?? [], form.ringtone);
   const templates = options?.features[form.type] ?? [];
   const hasRingtone = /digium/i.test(form.type);
   const ringtoneEnabled = form.features.Ringtone !== false;

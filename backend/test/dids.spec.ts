@@ -1,0 +1,123 @@
+/** DIDs: input checks, duplicate handling, the statements issued (pool mocked) and the routes. */
+
+jest.mock('../src/db/pool', () => {
+  const actual = jest.requireActual('../src/db/pool');
+  return { ...actual, query: jest.fn(), queryOne: jest.fn(), execute: jest.fn() };
+});
+jest.mock('../src/services/dialplan', () => ({
+  subprocessRun: jest.fn(async () => ({ returncode: 0, stdout: '', stderr: '' })),
+  SubprocessTimeoutError: class extends Error {},
+}));
+
+import * as pool from '../src/db/pool';
+import { setLogLevel } from '../src/core/logger';
+import * as dids from '../src/services/dids';
+import { ProvisioningController } from '../src/api/routes/provisioning.controller';
+
+const q = pool.query as jest.Mock;
+const q1 = pool.queryOne as jest.Mock;
+const ex = pool.execute as jest.Mock;
+
+beforeAll(() => setLogLevel('ERROR'));
+beforeEach(() => {
+  jest.resetAllMocks();
+});
+
+describe('parseDidInput', () => {
+  it('drops formatting and accepts an empty destination', () => {
+    expect(dids.parseDidInput({ did: '(256) 555-1234', ext: ' 2001 ' })).toEqual({ did: '2565551234', ext: '2001' });
+    expect(dids.parseDidInput({ did: '2565551234' })).toEqual({ did: '2565551234', ext: '' });
+    expect(dids.parseDidInput({ did: 2565551234, ext: 2001 })).toEqual({ did: '2565551234', ext: '2001' });
+  });
+  it.each([
+    [null, /required/],
+    [{}, /required/],
+    [{ did: '256-555-12ab' }, /digits only/],
+    [{ did: '+12565551234' }, /digits only/],
+    [{ did: '12565551234' }, /3 to 10 digits/],
+    [{ did: '12' }, /3 to 10 digits/],
+    [{ did: '2565551234', ext: '12' }, /3 to 5 digits/],
+    [{ did: '2565551234', ext: '123456' }, /3 to 5 digits/],
+    [{ did: '2565551234', ext: "1' OR '1" }, /3 to 5 digits/],
+  ])('rejects %j', (body, re) => {
+    expect(() => dids.parseDidInput(body)).toThrow(re);
+  });
+  it('parses ids strictly', () => {
+    expect(dids.parseDidId('42')).toBe(42);
+    for (const bad of ['0', '-1', 'x', '1;DROP', '', undefined]) expect(() => dids.parseDidId(bad)).toThrow(/Invalid/);
+  });
+});
+
+describe('listDids', () => {
+  it('names the extension and flags a destination that is not an extension', async () => {
+    q.mockResolvedValueOnce([
+      { id: 1, ext: '2001', DID: '2565551234' },
+      { id: 2, ext: '600', DID: '2565551235' },
+      { id: 3, ext: null, DID: '2565551236' },
+    ]).mockResolvedValueOnce([{ name: '2001', callerid: '"Front Desk" <2001>' }]);
+    expect(await dids.listDids()).toEqual([
+      { id: 1, did: '2565551234', ext: '2001', name: 'Front Desk', known: true },
+      { id: 2, did: '2565551235', ext: '600', name: '', known: false },
+      { id: 3, did: '2565551236', ext: '', name: '', known: true },
+    ]);
+  });
+});
+
+describe('writes', () => {
+  it('creates a DID with a parameterized insert', async () => {
+    q1.mockResolvedValueOnce(null);
+    ex.mockResolvedValueOnce({ insertId: 7, affectedRows: 1 });
+    expect(await dids.createDid({ did: '2565551234', ext: '2001' })).toEqual({ id: 7, did: '2565551234', ext: '2001' });
+    expect(ex).toHaveBeenCalledWith('INSERT INTO DIDs (ext, DID) VALUES (?, ?)', ['2001', '2565551234'], 'pbx');
+  });
+  it('refuses a number that already exists, naming where it rings', async () => {
+    q1.mockResolvedValueOnce({ id: 3, ext: '2002' });
+    await expect(dids.createDid({ did: '2565551234', ext: '2001' })).rejects.toMatchObject({ status: 409, message: expect.stringContaining('rings 2002') });
+    expect(ex).not.toHaveBeenCalled();
+  });
+  it('turns a duplicate-key race into a 409', async () => {
+    q1.mockResolvedValueOnce(null);
+    ex.mockRejectedValueOnce(Object.assign(new Error('dup'), { errno: 1062, code: 'ER_DUP_ENTRY' }));
+    await expect(dids.createDid({ did: '2565551234', ext: '' })).rejects.toMatchObject({ status: 409 });
+  });
+  it('updates by id, allowing the number to stay as it is', async () => {
+    q1.mockResolvedValueOnce({ id: 5 }).mockResolvedValueOnce({ id: 5, ext: '2001' });
+    ex.mockResolvedValueOnce({ affectedRows: 1 });
+    await dids.updateDid(5, { did: '2565551234', ext: '2003' });
+    expect(ex).toHaveBeenCalledWith('UPDATE DIDs SET ext = ?, DID = ? WHERE id = ?', ['2003', '2565551234', 5], 'pbx');
+  });
+  it('refuses to move a number onto one that belongs to another row', async () => {
+    q1.mockResolvedValueOnce({ id: 5 }).mockResolvedValueOnce({ id: 6, ext: '' });
+    await expect(dids.updateDid(5, { did: '2565559999', ext: '' })).rejects.toMatchObject({ status: 409 });
+    expect(ex).not.toHaveBeenCalled();
+  });
+  it('404s an unknown id on update and delete', async () => {
+    q1.mockResolvedValue(null);
+    await expect(dids.updateDid(9, { did: '2565551234', ext: '' })).rejects.toMatchObject({ status: 404 });
+    await expect(dids.deleteDid(9)).rejects.toMatchObject({ status: 404 });
+    expect(ex).not.toHaveBeenCalled();
+  });
+  it('deletes by id and reports what it removed', async () => {
+    q1.mockResolvedValueOnce({ id: 5, ext: '2001', DID: '2565551234' });
+    ex.mockResolvedValueOnce({ affectedRows: 1 });
+    expect(await dids.deleteDid(5)).toEqual({ id: 5, did: '2565551234', ext: '2001' });
+    expect(ex).toHaveBeenCalledWith('DELETE FROM DIDs WHERE id = ?', [5], 'pbx');
+  });
+});
+
+describe('routes', () => {
+  const ctl = new ProvisioningController();
+  const req = (over: object) => ({ params: {}, body: {}, headers: {}, ...over }) as never;
+
+  it('maps validation and conflict errors to HTTP errors', async () => {
+    await expect(ctl.createDid(req({ body: { did: 'abc' } }))).rejects.toMatchObject({ status: 400 });
+    await expect(ctl.updateDid(req({ params: { id: 'x' }, body: { did: '2565551234' } }))).rejects.toMatchObject({ status: 400 });
+    q1.mockResolvedValueOnce({ id: 1, ext: '' });
+    await expect(ctl.createDid(req({ body: { did: '2565551234' } }))).rejects.toMatchObject({ status: 409 });
+  });
+  it('lists the extensions a DID can ring', async () => {
+    q.mockResolvedValueOnce([{ name: '2001', callerid: '"Front Desk" <2001>' }]);
+    const res = (await ctl.getDidOptions()) as { data: dids.DidOptions };
+    expect(res.data.extensions).toEqual([{ ext: '2001', name: 'Front Desk' }]);
+  });
+});

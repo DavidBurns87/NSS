@@ -95,6 +95,19 @@ unlinks it. It follows PhoneManager's rules:
 - Unlinking **line 1** frees the whole phone (description `AVAILABLE`, owner `UNASSIGNED`,
   every extension on it unlinked), as PhoneManager does. Unlinking another line only removes
   that extension.
-- Both rebuild the phone's line configuration with PhoneManager's `EditAssocConfigs` only.
-  For Digium phones the unlinked extensions' phone profiles are removed.
+- Both rebuild the phone's files. For Digium phones the unlinked extensions' phone profiles are removed.
 
+## DIDs page (Admin → DIDs)
+
+Lists, adds, edits and deletes the rows of `asterisk.DIDs` (`id`, `ext`, `DID`); no new grant is
+needed because the user already has access to `asterisk.*`. The dialplan reads that table, so a
+change applies to the next call with no reload.
+
+- A DID is 3 to 10 digits, without the country code. Spaces, dashes, dots and brackets typed
+  into the form are dropped. Each DID can appear once (the column is unique); adding or moving
+  to an existing number is refused and says where it already rings.
+- "Rings" is a number of 3 to 5 digits. Pick an extension from the list or type another
+  destination (a ring group or queue number). A destination that is not one of the PBX's
+  extensions is allowed and shown with a "not an extension" tag. Leave it empty to keep the DID
+  unmapped (stored as an empty string, as deleting an extension does).
+- Several DIDs can ring the same extension. Deleting an extension clears it from its DIDs.

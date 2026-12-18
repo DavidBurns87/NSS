@@ -9,6 +9,7 @@ import type { Request } from 'express';
 import { setRedactedAuditDetail } from '../../core/audit';
 import { getLogger } from '../../core/logger';
 import * as associations from '../../services/associations';
+import * as dids from '../../services/dids';
 import * as phones from '../../services/phones';
 import * as prov from '../../services/provisioning';
 import { HttpError } from '../http-error';
@@ -186,6 +187,49 @@ export class ProvisioningController {
     const ext = extParam(req);
     const result = await guarded(() => associations.unlinkExtension(ext));
     setRedactedAuditDetail(req, { extension: ext, mac: result.mac, unlinked: result.unlinked ?? [ext] });
+    return respond(result);
+  }
+
+  // ---- DIDs -------------------------------------------------------------
+
+  /** The extensions a DID can be pointed at. */
+  @Get('/api/provisioning/did-options')
+  @Auth('admin')
+  async getDidOptions() {
+    return respond(await dids.getDidOptions());
+  }
+
+  @Get('/api/provisioning/dids')
+  @Auth('admin')
+  async listDids() {
+    return respond(await dids.listDids());
+  }
+
+  @Post('/api/provisioning/dids', { status: 201 })
+  @Auth('admin')
+  async createDid(@Req() req: Request) {
+    const input = await guarded(async () => dids.parseDidInput(req.body));
+    const result = await guarded(() => dids.createDid(input));
+    setRedactedAuditDetail(req, { did: input.did, ext: input.ext });
+    return respond(result);
+  }
+
+  @Put('/api/provisioning/dids/:id')
+  @Auth('admin')
+  async updateDid(@Req() req: Request) {
+    const id = await guarded(async () => dids.parseDidId(req.params.id));
+    const input = await guarded(async () => dids.parseDidInput(req.body));
+    const result = await guarded(() => dids.updateDid(id, input));
+    setRedactedAuditDetail(req, { id, did: input.did, ext: input.ext });
+    return respond(result);
+  }
+
+  @Delete('/api/provisioning/dids/:id')
+  @Auth('admin')
+  async deleteDid(@Req() req: Request) {
+    const id = await guarded(async () => dids.parseDidId(req.params.id));
+    const result = await guarded(() => dids.deleteDid(id));
+    setRedactedAuditDetail(req, { id, did: result.did, ext: result.ext });
     return respond(result);
   }
 }

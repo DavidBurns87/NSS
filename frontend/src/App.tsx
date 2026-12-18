@@ -21,6 +21,7 @@ import { QueuesPanel } from './components/QueuesPanel';
 import { CallLogPanel } from './components/CallLogPanel';
 import { LogsPanel } from './components/LogsPanel';
 import { Provisioning } from './components/Provisioning';
+import { DidsPanel } from './components/DidsPanel';
 import { RecordingsPanel } from './components/RecordingsPanel';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
 import { UsersPanel } from './components/UsersPanel';
@@ -60,6 +61,7 @@ import {
   X,
   ScrollText,
   Cable,
+  PhoneIncoming,
   BookUser,
   FileAudio,
 } from 'lucide-react';
@@ -71,14 +73,14 @@ import { memberExtension } from './components/queueMemberState';
 import { useRollingDateRange } from './components/analyticsUtils';
 import type { CallNotification } from './types';
 
-type TabType = 'dashboard' | 'extensions' | 'calls' | 'queues' | 'call-log' | 'contacts' | 'groups' | 'users' | 'analytics' | 'recordings' | 'logs' | 'provisioning' | 'settings' | 'profile';
+type TabType = 'dashboard' | 'extensions' | 'calls' | 'queues' | 'call-log' | 'contacts' | 'groups' | 'users' | 'analytics' | 'recordings' | 'logs' | 'provisioning' | 'dids' | 'settings' | 'profile';
 /** Kept in sync with the pre-paint theme script in index.html. */
 const THEME_KEY = 'opdesk:theme';
 
 // URL routing: each tab maps 1:1 to a path segment (e.g. 'call-log' -> '/call-log').
 // Deriving the active tab from the URL is what makes a refresh stay on the same page
 // and lets users navigate straight to /dashboard, /extensions, etc.
-const TAB_PATHS: TabType[] = ['dashboard', 'extensions', 'calls', 'queues', 'call-log', 'contacts', 'groups', 'users', 'analytics', 'recordings', 'logs', 'provisioning', 'settings', 'profile'];
+const TAB_PATHS: TabType[] = ['dashboard', 'extensions', 'calls', 'queues', 'call-log', 'contacts', 'groups', 'users', 'analytics', 'recordings', 'logs', 'provisioning', 'dids', 'settings', 'profile'];
 const DEFAULT_TAB: TabType = 'dashboard';
 function pathToTab(pathname: string): TabType {
   const seg = pathname.replace(/^\/+/, '').split('/')[0];
@@ -596,7 +598,7 @@ function App({ onLogout }: AppProps) {
     // Admin-only tabs. Without this a supervisor navigating to /logs gets a blank
     // <main> rather than being sent somewhere useful.
     // Teams: a supervisor gets Users (their agents), never Groups.
-    if (userRole !== 'admin' && (['logs', 'groups', 'provisioning'].includes(activeTab) || (activeTab === 'users' && userRole !== 'supervisor'))) {
+    if (userRole !== 'admin' && (['logs', 'groups', 'provisioning', 'dids'].includes(activeTab) || (activeTab === 'users' && userRole !== 'supervisor'))) {
       navigate(`/${DEFAULT_TAB}`, { replace: true });
     }
   }, [userRole, activeTab, navigate]);
@@ -683,8 +685,9 @@ function App({ onLogout }: AppProps) {
     ] },
     { key: 'admin', label: t('nav.admin', 'Admin'), items: [
       (isAdminRole || role === 'supervisor') && { tab: 'users', also: isAdminRole ? ['groups'] : [], label: t('nav.teams', 'Teams'), Icon: Users },
-      (isAdminRole || role === 'supervisor') && { tab: 'settings', label: t('header.settings', 'Settings'), Icon: Settings },
       isAdminRole && { tab: 'provisioning', label: t('nav.provisioning', 'Provisioning'), Icon: Cable },
+      isAdminRole && { tab: 'dids', label: t('nav.dids', 'DIDs'), Icon: PhoneIncoming },
+      (isAdminRole || role === 'supervisor') && { tab: 'settings', label: t('header.settings', 'Settings'), Icon: Settings },
       isAdminRole && { tab: 'logs', label: t('nav.logs', 'Logs'), Icon: ScrollText },
     ] },
   ] as { key: string; label: string; items: (NavItem | false)[] }[])
@@ -1043,6 +1046,7 @@ function App({ onLogout }: AppProps) {
             <RecordingsPanel tabs={callHistoryTabs} dateRange={dateRange} onDateRangeChange={setDateRange} />
           )}
           {activeTab === 'provisioning' && getUser()?.role === 'admin' && <Provisioning />}
+          {activeTab === 'dids' && getUser()?.role === 'admin' && <DidsPanel />}
           {activeTab === 'logs' && getUser()?.role === 'admin' && <LogsPanel />}
           {activeTab === 'profile' && <ProfilePanel />}
           {activeTab === 'settings' && (getUser()?.role === 'admin' || getUser()?.role === 'supervisor') && <SettingsPanel />}

@@ -12,8 +12,8 @@ jest.mock('../src/services/dialplan', () => ({
   subprocessRun: jest.fn(async () => ({ returncode: 0, stdout: '', stderr: '' })),
   SubprocessTimeoutError: class extends Error {},
 }));
-jest.mock('../src/services/phonemgr-bridge', () => {
-  const actual = jest.requireActual('../src/services/phonemgr-bridge');
+jest.mock('../src/services/phone-files', () => {
+  const actual = jest.requireActual('../src/services/phone-files');
   return {
     ...actual,
     regeneratePhoneFiles: jest.fn(async () => ({ ok: true, skipped: false, message: 'ok' })),
@@ -24,7 +24,7 @@ jest.mock('../src/services/phonemgr-bridge', () => {
 import * as pool from '../src/db/pool';
 import { setLogLevel } from '../src/core/logger';
 import * as assoc from '../src/services/associations';
-import * as bridge from '../src/services/phonemgr-bridge';
+import * as bridge from '../src/services/phone-files';
 import { ProvisioningController } from '../src/api/routes/provisioning.controller';
 
 const q = pool.query as jest.Mock;

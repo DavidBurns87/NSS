@@ -25,8 +25,8 @@ import { getLogger } from '../core/logger';
 import { nameFromCallerId } from '../db/manager/pbx';
 import { dbErrno, execute, query, queryOne, withTransaction } from '../db/pool';
 import type { Executor, Row } from '../db/pool';
-import { NO_MAC, normalizeMac, regeneratePhoneFiles, removeDigiumProfile } from './phonemgr-bridge';
-import type { BridgeResult } from './phonemgr-bridge';
+import { NO_MAC, normalizeMac, regeneratePhoneFiles, removeDigiumProfile } from './phone-files';
+import type { PhoneFilesResult } from './phone-files';
 import { subprocessRun } from './dialplan';
 
 const log = getLogger('services.provisioning');
@@ -376,7 +376,7 @@ export interface ProvisioningResult {
   ext: string;
   /** Things the caller should tell the admin: file generation or reload problems. */
   warnings: string[];
-  files?: BridgeResult;
+  files?: PhoneFilesResult;
 }
 
 const ALLOW = 'g722;ulaw;gsm;ilbc';

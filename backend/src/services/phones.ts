@@ -9,13 +9,13 @@
  * a failed CREATE removes the rows it had written, and every UPDATE statement is idempotent,
  * so saving again completes a partial save.
  *
- * The phone's config files are rebuilt by PhoneManager's own PHP (see phonemgr-bridge.ts).
+ * The phone's config files are rebuilt by the generators in phonegen/ (see phone-files.ts).
  * Linking a phone to an extension (associations) is a separate step.
  */
 
 import { getLogger } from '../core/logger';
 import { execute, query, queryOne } from '../db/pool';
-import { NO_MAC, normalizeMac, regeneratePhoneFiles, removeDigiumProfile, removeTftpFiles } from './phonemgr-bridge';
+import { NO_MAC, normalizeMac, regeneratePhoneFiles, removeDigiumProfile, removeTftpFiles } from './phone-files';
 import { ProvisioningError } from './provisioning';
 
 const log = getLogger('services.phones');

@@ -12,8 +12,8 @@ jest.mock('../src/services/dialplan', () => ({
   subprocessRun: jest.fn(async () => ({ returncode: 0, stdout: '', stderr: '' })),
   SubprocessTimeoutError: class extends Error {},
 }));
-jest.mock('../src/services/phonemgr-bridge', () => {
-  const actual = jest.requireActual('../src/services/phonemgr-bridge');
+jest.mock('../src/services/phone-files', () => {
+  const actual = jest.requireActual('../src/services/phone-files');
   return {
     ...actual,
     regeneratePhoneFiles: jest.fn(async () => ({ ok: true, skipped: false, message: 'ok' })),
@@ -24,7 +24,7 @@ jest.mock('../src/services/phonemgr-bridge', () => {
 import * as pool from '../src/db/pool';
 import { setLogLevel } from '../src/core/logger';
 import * as prov from '../src/services/provisioning';
-import * as bridge from '../src/services/phonemgr-bridge';
+import * as bridge from '../src/services/phone-files';
 import { ProvisioningController } from '../src/api/routes/provisioning.controller';
 import { SECRET_MASK } from '../src/api/shared';
 
@@ -253,30 +253,14 @@ describe('deleteExtension', () => {
   });
 });
 
-describe('PhoneManager bridge', () => {
-  const real = jest.requireActual('../src/services/phonemgr-bridge') as typeof bridge;
+describe('phone files', () => {
+  const real = jest.requireActual('../src/services/phone-files') as typeof bridge;
 
   it('normalizeMac accepts only a colon-separated MAC', () => {
     expect(real.normalizeMac('AA:BB:CC:DD:EE:FF')).toBe('aa:bb:cc:dd:ee:ff');
     for (const bad of ['aabbccddeeff', 'aa:bb:cc:dd:ee', "aa:bb:cc:dd:ee:ff'; rm -rf /", '', null, undefined, 5]) {
       expect(real.normalizeMac(bad as never)).toBeNull();
     }
-  });
-
-  it('skips when there is no phone, and runs nothing for a malformed MAC', async () => {
-    const { subprocessRun } = jest.requireMock('../src/services/dialplan') as { subprocessRun: jest.Mock };
-    expect(await real.regeneratePhoneFiles(null)).toMatchObject({ ok: true, skipped: true });
-    expect(await real.regeneratePhoneFiles('XX:XX:XX:XX:XX:XX')).toMatchObject({ ok: true, skipped: true });
-    expect(await real.regeneratePhoneFiles('not a mac')).toMatchObject({ skipped: true });
-    expect(subprocessRun).not.toHaveBeenCalled();
-  });
-
-  it('reports a missing PhoneManager folder instead of throwing', async () => {
-    process.env.PHONEMGR_DIR = '/nonexistent/phonemanager';
-    const r = await real.regeneratePhoneFiles('aa:bb:cc:dd:ee:ff');
-    expect(r.ok).toBe(false);
-    expect(r.message).toContain('PHONEMGR_DIR');
-    delete process.env.PHONEMGR_DIR;
   });
 });
 

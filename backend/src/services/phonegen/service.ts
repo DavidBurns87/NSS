@@ -1,16 +1,9 @@
-/**
- * Rebuild one phone's provisioning files with the TypeScript generators.
- *
- * PHONEGEN_TS_TYPES lists the vendors (by generator id: digium, digiump, yealink, polycom) that
- * OpDesk generates itself. Any other phone type still goes through PhoneManager's PHP (see
- * phonemgr-bridge.ts), so a vendor can be switched over only once its phones have been checked.
- */
+/** Rebuild one phone's provisioning files with the generator for its type. */
 
-import { env } from '../../core/config';
 import { getLogger } from '../../core/logger';
-import { applyResult } from './writer';
 import { generatorFor } from './index';
 import { loadContext } from './loader';
+import { applyResult } from './writer';
 
 const log = getLogger('services.phonegen');
 
@@ -18,22 +11,6 @@ export interface GenOutcome {
   ok: boolean;
   skipped: boolean;
   message: string;
-}
-
-/** The generator ids switched on in PHONEGEN_TS_TYPES. */
-export function enabledVendors(): Set<string> {
-  return new Set(
-    env('PHONEGEN_TS_TYPES', '')
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
-/** True when OpDesk itself should generate files for a phone of this type. */
-export function handledHere(type: string): boolean {
-  const gen = generatorFor(type);
-  return !!gen && enabledVendors().has(gen.id);
 }
 
 /** Never throws: the database change has already been made, so problems come back as a message. */

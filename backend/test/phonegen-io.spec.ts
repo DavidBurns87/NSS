@@ -17,7 +17,7 @@ import { setLogLevel } from '../src/core/logger';
 import { generatorFor, GENERATORS } from '../src/services/phonegen';
 import { addInclude, dropInclude } from '../src/services/phonegen/includes';
 import { loadContext } from '../src/services/phonegen/loader';
-import { enabledVendors, generatePhoneFiles, handledHere } from '../src/services/phonegen/service';
+import { generatePhoneFiles } from '../src/services/phonegen/service';
 import { applyResult, dropProfile } from '../src/services/phonegen/writer';
 import type { GenResult, PhoneContext } from '../src/services/phonegen/types';
 
@@ -199,20 +199,10 @@ describe('loader', () => {
 
 describe('service', () => {
   afterEach(() => {
-    delete process.env.PHONEGEN_TS_TYPES;
     q.mockReset();
     q1.mockReset();
   });
 
-  it('is off until vendors are listed', () => {
-    expect(enabledVendors().size).toBe(0);
-    expect(handledHere('digiump')).toBe(false);
-    process.env.PHONEGEN_TS_TYPES = ' DigiumP , yealink ';
-    expect(handledHere('digiump')).toBe(true);
-    expect(handledHere('yealink')).toBe(true);
-    expect(handledHere('digium')).toBe(false);
-    expect(handledHere('aastra')).toBe(false);
-  });
   it('skips a phone that is not in the database', async () => {
     q1.mockResolvedValueOnce(null);
     expect(await generatePhoneFiles('00:15:65:aa:bb:cc')).toMatchObject({ ok: true, skipped: true });
@@ -232,30 +222,20 @@ describe('service', () => {
   });
 });
 
-describe('bridge hand-off', () => {
-  // The bridge sends a phone to the TypeScript generators only when its vendor is switched on.
-  it('uses OpDesk for a listed vendor and does not look for PhoneManager', async () => {
-    jest.resetModules();
-    process.env.PHONEGEN_TS_TYPES = 'yealink';
-    process.env.PHONEMGR_DIR = '/nonexistent';
-    const { regeneratePhoneFiles } = await import('../src/services/phonemgr-bridge');
-    const p = await import('../src/db/pool');
-    (p.queryOne as jest.Mock).mockResolvedValueOnce({ type: 'yealink' }).mockResolvedValueOnce(null);
-    const r = await regeneratePhoneFiles('00:15:65:aa:bb:cc');
-    // Phone lookup by the generator finds nothing, which is a skip, not a "PhoneManager not found".
-    expect(r).toMatchObject({ ok: true, skipped: true });
-    delete process.env.PHONEGEN_TS_TYPES;
-    delete process.env.PHONEMGR_DIR;
+describe('regeneratePhoneFiles', () => {
+  it('skips a missing, placeholder or malformed MAC without touching the database', async () => {
+    const { regeneratePhoneFiles } = await import('../src/services/phone-files');
+    q1.mockClear();
+    expect(await regeneratePhoneFiles(null)).toMatchObject({ ok: true, skipped: true });
+    expect(await regeneratePhoneFiles('XX:XX:XX:XX:XX:XX')).toMatchObject({ skipped: true });
+    expect(await regeneratePhoneFiles('not a mac')).toMatchObject({ skipped: true });
+    expect(q1).not.toHaveBeenCalled();
   });
-  it('still reaches for PhoneManager when the vendor is not listed', async () => {
-    jest.resetModules();
-    process.env.PHONEMGR_DIR = '/nonexistent';
-    const { regeneratePhoneFiles } = await import('../src/services/phonemgr-bridge');
-    const p = await import('../src/db/pool');
-    (p.queryOne as jest.Mock).mockResolvedValueOnce({ type: 'yealink' });
-    const r = await regeneratePhoneFiles('00:15:65:aa:bb:cc');
-    expect(r.ok).toBe(false);
-    expect(r.message).toMatch(/PhoneManager was not found/);
-    delete process.env.PHONEMGR_DIR;
+  it('rebuilds with the generators for the phone in the database', async () => {
+    const { regeneratePhoneFiles } = await import('../src/services/phone-files');
+    q1.mockReset();
+    q1.mockResolvedValueOnce(null);
+    expect(await regeneratePhoneFiles('AA:BB:CC:DD:EE:FF')).toMatchObject({ ok: true, skipped: true });
+    expect(q1.mock.calls[0][1]).toEqual(['aa:bb:cc:dd:ee:ff']);
   });
 });

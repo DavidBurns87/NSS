@@ -11,7 +11,7 @@
 import { getLogger } from '../core/logger';
 import { nameFromCallerId } from '../db/manager/pbx';
 import { execute, query, queryOne } from '../db/pool';
-import { NO_MAC, normalizeMac, regeneratePhoneFiles, removeDigiumProfile } from './phonemgr-bridge';
+import { NO_MAC, normalizeMac, regeneratePhoneFiles, removeDigiumProfile } from './phone-files';
 import { ProvisioningError } from './provisioning';
 
 const log = getLogger('services.associations');

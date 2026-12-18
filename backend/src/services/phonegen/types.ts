@@ -85,7 +85,7 @@ export interface GenResult {
 export type Generator = (ctx: PhoneContext) => GenResult;
 
 export interface VendorGenerator {
-  /** Name shown in messages and used in PHONEGEN_TS_TYPES, e.g. `digiump`. */
+  /** Name shown in messages, e.g. `digiump`. */
   id: string;
   /** Does this generator handle phones.type `type`? */
   matches: (type: string) => boolean;

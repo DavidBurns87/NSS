@@ -26,25 +26,23 @@ When a phone, an association or an extension that has a phone is saved or delete
 files are rebuilt in `/tftpboot`, `/home/polycom`, `/var/lib/asterisk/phoneprov`,
 `/var/lib/asterisk/digium_phones` and `/etc/asterisk/res_digium_phone.conf`.
 
-OpDesk can write them itself (the generators in `backend/src/services/phonegen/`, tested
-byte for byte against what PhoneManager's PHP writes) or ask PhoneManager's PHP to do it. The
-choice is made per vendor, so each can be switched over after a few real phones have been checked.
+OpDesk writes them itself, with the generators in `backend/src/services/phonegen/` for Digium
+D, Digium P, Yealink and Polycom. They are tested byte for byte against the files
+PhoneManager's PHP wrote for the same phones. PhoneManager's PHP is no longer used.
 
-| Setting (`backend/.env`) | Default | Meaning |
-| --- | --- | --- |
-| `PHONEGEN_TS_TYPES` | empty | Vendors OpDesk generates itself, comma separated: `digium`, `digiump`, `yealink`, `polycom`. Any other phone type still uses PhoneManager's PHP. Empty = PHP for everything. |
-| `PHONE_SERVER_IP` | none | The PBX address written into P series phone files (the value that is hard-coded in PhoneConfigs.php). Required for `digiump`. |
-| `POLYCOM_ADMIN_PASSWORD` | none | Admin password written into Polycom `phone_<mac>.cfg`. Required for `polycom`. |
-| `POLYCOM_USER_PASSWORD` | none | User password written into Polycom `phone_<mac>.cfg`. Required for `polycom`. |
-| `PHONEMGR_DIR` | `/var/www/html/PhoneManager` | Where PhoneManager's PHP files live (only for vendors not listed above) |
-| `PHONEMGR_PHP` | `php` | The PHP binary to run (same) |
+| Setting (`backend/.env`) | Meaning |
+| --- | --- |
+| `PHONE_SERVER_IP` | The PBX address written into P series phone files (it was hard-coded in PhoneConfigs.php). Required for Digium P: without it that phone's files are not written. |
+| `POLYCOM_ADMIN_PASSWORD` | Admin password written into Polycom `phone_<mac>.cfg`. Required for Polycom. |
+| `POLYCOM_USER_PASSWORD` | User password written into Polycom `phone_<mac>.cfg`. Required for Polycom. |
 
-Switching a vendor over: set the variables it needs, add the vendor to `PHONEGEN_TS_TYPES`,
-restart OpDesk, save one phone of that type in OpDesk and compare its files with the ones PHP
-wrote (`diff`). To go back, remove the vendor from the list.
+`PHONEMGR_DIR`, `PHONEMGR_PHP` and `PHONEGEN_TS_TYPES` are no longer read; delete them from `.env`.
 
-If the files cannot be rebuilt, the database change still stands and the page shows a
-warning with the reason. Save the phone again after fixing it.
+Phone types with no generator (Aastra, Adtran, Cisco, Spectralink) are saved normally, but the
+page warns that no files were written; configure those phones by hand or with PhoneManager.
+
+If the files cannot be written, the database change still stands and the page shows a warning
+with the reason. Save the phone again after fixing it.
 
 ### Adding a vendor
 

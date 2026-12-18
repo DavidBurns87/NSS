@@ -22,6 +22,21 @@ function formatDid(did: string): string {
   return /^\d{10}$/.test(did) ? `(${did.slice(0, 3)}) ${did.slice(3, 6)}-${did.slice(6)}` : did;
 }
 
+const CONFIRM_ABOVE = 100;
+const RANGE_MAX = 1000;
+
+const digitsOf = (v: string) => v.replace(/[\s().-]/g, '');
+
+/** How many numbers a range covers, or null while the two ends are not a usable range. */
+function rangeCount(start: string, end: string): number | null {
+  const a = digitsOf(start);
+  const b = digitsOf(end);
+  if (!/^\d{3,10}$/.test(a) || !/^\d{3,10}$/.test(b) || a.length !== b.length || Number(b) < Number(a)) return null;
+  return Number(b) - Number(a) + 1;
+}
+
+interface RangeResult { total: number; added: number; skipped: number }
+
 /** Admin → DIDs: the phone numbers that reach the PBX and the extension each one rings. */
 export function DidsPanel() {
   const { t } = useTranslation();
@@ -37,6 +52,8 @@ export function DidsPanel() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DidRow | null>(null);
   const [did, setDid] = useState('');
+  const [didEnd, setDidEnd] = useState('');
+  const [mode, setMode] = useState<'single' | 'range'>('single');
   const [ext, setExt] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -70,7 +87,9 @@ export function DidsPanel() {
 
   function openAdd() {
     setEditing(null);
+    setMode('single');
     setDid('');
+    setDidEnd('');
     setExt('');
     setFormError(null);
     setModalOpen(true);
@@ -78,6 +97,7 @@ export function DidsPanel() {
 
   function openEdit(row: DidRow) {
     setEditing(row);
+    setMode('single');
     setDid(row.did);
     setExt(row.ext);
     setFormError(null);
@@ -87,6 +107,47 @@ export function DidsPanel() {
   async function save(e?: React.FormEvent) {
     e?.preventDefault();
     setFormError(null);
+    if (!editing && mode === 'range') {
+      if (count === null) {
+        setFormError(t('dids.rangeInvalid', 'Enter a first and last number with the same number of digits, the last not before the first.'));
+        return;
+      }
+      if (count > RANGE_MAX) {
+        setFormError(t('dids.rangeTooBig', 'A range can add at most {{max}} DIDs at once.', { max: RANGE_MAX }));
+        return;
+      }
+      let confirmed = false;
+      if (count > CONFIRM_ABOVE) {
+        confirmed = await confirm({
+          title: t('dids.rangeConfirmTitle', 'Add {{count}} DIDs?', { count }),
+          message: t('dids.rangeConfirm', {
+            defaultValue: 'This adds every number from {{start}} to {{end}} ({{count}} DIDs){{dest}}. Numbers that already exist are left as they are.',
+            start: formatDid(digitsOf(did)), end: formatDid(digitsOf(didEnd)), count,
+            dest: ext.trim() ? `, all ringing ${ext.trim()}` : ', not mapped to an extension',
+          }),
+          confirmLabel: t('dids.rangeConfirmButton', 'Add {{count}} DIDs', { count }),
+          cancelLabel: t('common.cancel', 'Cancel'),
+        });
+        if (!confirmed) return;
+      }
+      setSaving(true);
+      try {
+        const res = await api<RangeResult>('/api/provisioning/dids/range', { method: 'POST', body: { start: did, end: didEnd, ext, confirmed } });
+        setModalOpen(false);
+        setMessage({
+          tone: 'success',
+          text: res.skipped > 0
+            ? t('dids.rangeAddedSkipped', '{{added}} DIDs added; {{skipped}} already existed and were left as they were', { added: res.added, skipped: res.skipped })
+            : t('dids.rangeAdded', '{{added}} DIDs added', { added: res.added }),
+        });
+        await load();
+      } catch (err) {
+        setFormError(messageOf(err, t('dids.saveFailed', 'Could not save the DID')));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     setSaving(true);
     try {
       const body = { did, ext };
@@ -134,6 +195,8 @@ export function DidsPanel() {
     </button>
   );
 
+  const count = rangeCount(did, didEnd);
+  const isRange = !editing && mode === 'range';
   const destination = ext.trim();
   const destinationKnown = options?.extensions.find((x) => x.ext === destination);
 
@@ -205,14 +268,14 @@ export function DidsPanel() {
       <Modal
         open={modalOpen}
         onClose={() => !saving && setModalOpen(false)}
-        title={editing ? t('dids.editTitle', 'Edit DID') : t('dids.addTitle', 'Add a DID')}
+        title={editing ? t('dids.editTitle', 'Edit DID') : isRange ? t('dids.addRangeTitle', 'Add a range of DIDs') : t('dids.addTitle', 'Add a DID')}
         icon={<PhoneIncoming size={16} />}
         footer={
           <>
             <button type="button" className="btn" onClick={() => setModalOpen(false)} disabled={saving}>{t('common.cancel', 'Cancel')}</button>
-            <button type="button" className="btn btn-primary" disabled={saving || !did.trim()} onClick={() => void save()}>
+            <button type="button" className="btn btn-primary" disabled={saving || !did.trim() || (isRange && !didEnd.trim())} onClick={() => void save()}>
               {saving ? <Loader2 size={14} className="spinner" /> : editing ? <Save size={14} /> : <Plus size={14} />}
-              {editing ? t('common.saveChanges', 'Save changes') : t('dids.create', 'Add DID')}
+              {editing ? t('common.saveChanges', 'Save changes') : isRange ? t('dids.createRange', 'Add range') : t('dids.create', 'Add DID')}
             </button>
           </>
         }
@@ -220,11 +283,36 @@ export function DidsPanel() {
         <form onSubmit={(e) => void save(e)} className="u-col u-gap-4">
           {formError && <Alert tone="error" onDismiss={() => setFormError(null)}>{formError}</Alert>}
           <FormSection title={t('dids.section', 'Number')} first>
-            <FormField label={t('dids.field.did', 'DID')} htmlFor="did-number" required
+            {!editing && (
+              <div className="u-row u-gap-2" role="group" aria-label={t('dids.mode', 'How many numbers')}>
+                <button type="button" className={`btn btn-sm${mode === 'single' ? ' btn-primary' : ''}`} aria-pressed={mode === 'single'} onClick={() => setMode('single')}>
+                  {t('dids.mode.single', 'One DID')}
+                </button>
+                <button type="button" className={`btn btn-sm${mode === 'range' ? ' btn-primary' : ''}`} aria-pressed={mode === 'range'} onClick={() => setMode('range')}>
+                  {t('dids.mode.range', 'A range')}
+                </button>
+              </div>
+            )}
+            <FormField label={isRange ? t('dids.field.first', 'First DID') : t('dids.field.did', 'DID')} htmlFor="did-number" required
               hint={t('dids.field.didHint', 'Up to 10 digits, no country code. Spaces and dashes are ignored.')}>
               <input id="did-number" className="form-input u-mono" value={did} maxLength={20} inputMode="tel"
                 spellCheck={false} autoComplete="off" onChange={(e) => setDid(e.target.value)} />
             </FormField>
+            {isRange && (
+              <FormField label={t('dids.field.last', 'Last DID')} htmlFor="did-end" required
+                hint={did.trim() && didEnd.trim()
+                  ? count === null
+                    ? t('dids.field.rangeBad', 'Same number of digits as the first, and not before it.')
+                    : count > RANGE_MAX
+                      ? t('dids.field.rangeMax', 'Too many: a range can add at most {{max}} at once.', { max: RANGE_MAX })
+                      : count > CONFIRM_ABOVE
+                        ? t('dids.field.rangeCountConfirm', '{{count}} DIDs. You will be asked to confirm.', { count })
+                        : t('dids.field.rangeCount', '{{count}} DIDs', { count })
+                  : t('dids.field.lastHint', 'Every number from the first to this one is added.')}>
+                <input id="did-end" className="form-input u-mono" value={didEnd} maxLength={20} inputMode="tel"
+                  spellCheck={false} autoComplete="off" onChange={(e) => setDidEnd(e.target.value)} />
+              </FormField>
+            )}
             <FormField label={t('dids.field.destination', 'Rings extension')} htmlFor="did-ext"
               hint={destination && !destinationKnown
                 ? t('dids.field.notAnExtension', 'This number is not one of the PBX extensions (fine for a ring group or queue).')

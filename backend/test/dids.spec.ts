@@ -105,6 +105,61 @@ describe('writes', () => {
   });
 });
 
+describe('ranges', () => {
+  it('expands a range and keeps leading zeros', () => {
+    expect(dids.expandRange('2565551230', '2565551233')).toEqual(['2565551230', '2565551231', '2565551232', '2565551233']);
+    expect(dids.expandRange('0098', '0101')).toEqual(['0098', '0099', '0100', '0101']);
+  });
+  it('parses a range and applies one destination to it', () => {
+    expect(dids.parseDidRangeInput({ start: '(256) 555-1200', end: '256-555-1209', ext: '2001' })).toEqual({
+      start: '2565551200', end: '2565551209', ext: '2001', confirmed: false,
+    });
+    expect(dids.parseDidRangeInput({ start: '2565551200', end: '2565551200', confirmed: true })).toMatchObject({ ext: '', confirmed: true });
+    // Only a real true counts as confirmation.
+    expect(dids.parseDidRangeInput({ start: '2565551200', end: '2565551201', confirmed: 'yes' }).confirmed).toBe(false);
+  });
+  it.each([
+    [{ start: '2565551209', end: '2565551200' }, /before the first/],
+    [{ start: '565551200', end: '2565551209' }, /same number of digits/],
+    [{ start: '2565551200', end: '2565552200' }, /at most 1000/],
+    [{ start: '2565551200' }, /required/],
+    [{ start: '2565551200', end: '2565551210', ext: '1' }, /3 to 5 digits/],
+  ])('rejects %j', (body, re) => {
+    expect(() => dids.parseDidRangeInput(body)).toThrow(re);
+  });
+  it('accepts exactly the largest range', () => {
+    expect(dids.parseDidRangeInput({ start: '2565550000', end: '2565550999' })).toBeDefined();
+    expect(() => dids.parseDidRangeInput({ start: '2565550000', end: '2565551000' })).toThrow(/at most 1000/);
+  });
+  it('adds a small range in one statement and counts what was skipped', async () => {
+    ex.mockResolvedValueOnce({ affectedRows: 2 });
+    const r = await dids.createDidRange({ start: '2565551200', end: '2565551203', ext: '2001', confirmed: false });
+    expect(r).toEqual({ start: '2565551200', end: '2565551203', ext: '2001', total: 4, added: 2, skipped: 2 });
+    expect(ex).toHaveBeenCalledTimes(1);
+    expect(ex.mock.calls[0][0]).toBe('INSERT IGNORE INTO DIDs (ext, DID) VALUES (?, ?), (?, ?), (?, ?), (?, ?)');
+    expect(ex.mock.calls[0][1]).toEqual(['2001', '2565551200', '2001', '2565551201', '2001', '2565551202', '2001', '2565551203']);
+  });
+  it('needs confirmation above 100 and writes nothing without it', async () => {
+    const range = { start: '2565551000', end: '2565551100', ext: '', confirmed: false }; // 101 numbers
+    await expect(dids.createDidRange(range)).rejects.toMatchObject({ status: 400, message: expect.stringContaining('confirm') });
+    expect(ex).not.toHaveBeenCalled();
+    ex.mockResolvedValueOnce({ affectedRows: 101 });
+    expect((await dids.createDidRange({ ...range, confirmed: true })).added).toBe(101);
+  });
+  it('does not ask for confirmation at exactly 100', async () => {
+    ex.mockResolvedValueOnce({ affectedRows: 100 });
+    const r = await dids.createDidRange({ start: '2565551000', end: '2565551099', ext: '', confirmed: false });
+    expect(r.total).toBe(100);
+  });
+  it('is routed and audited through the controller', async () => {
+    const ctl = new ProvisioningController();
+    ex.mockResolvedValueOnce({ affectedRows: 3 });
+    const res = (await ctl.createDidRange({ params: {}, headers: {}, body: { start: '2565551200', end: '2565551202', ext: '2001' } } as never)) as { data: dids.DidRangeResult };
+    expect(res.data).toMatchObject({ total: 3, added: 3, skipped: 0 });
+    await expect(ctl.createDidRange({ params: {}, headers: {}, body: { start: '2565551200', end: '2565551100' } } as never)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
 describe('routes', () => {
   const ctl = new ProvisioningController();
   const req = (over: object) => ({ params: {}, body: {}, headers: {}, ...over }) as never;

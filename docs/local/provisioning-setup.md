@@ -111,3 +111,9 @@ change applies to the next call with no reload.
   extensions is allowed and shown with a "not an extension" tag. Leave it empty to keep the DID
   unmapped (stored as an empty string, as deleting an extension does).
 - Several DIDs can ring the same extension. Deleting an extension clears it from its DIDs.
+- **Add a range:** choose "A range" in the Add dialog, enter the first and last number (same
+  number of digits) and one destination for all of them. Up to 1000 DIDs at once. A range of
+  more than 100 asks the person to confirm first, and the server refuses it without that
+  confirmation too (`confirmed: true` on `POST /api/provisioning/dids/range`). Numbers that
+  already exist are left as they are and reported as "already existed".
+

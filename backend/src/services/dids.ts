@@ -14,6 +14,11 @@ import { ProvisioningError } from './provisioning';
 
 const ER_DUP_ENTRY = 1062;
 
+/** A range larger than this needs the caller to confirm it (the page asks the person to). */
+export const RANGE_CONFIRM_ABOVE = 100;
+/** The most numbers one range request adds. */
+export const RANGE_MAX = 1000;
+
 export interface DidRow {
   id: number;
   did: string;
@@ -113,4 +118,65 @@ export async function deleteDid(id: number): Promise<{ id: number; did: string; 
   if (!current) throw new ProvisioningError(404, `DID ${id} not found`);
   await execute('DELETE FROM DIDs WHERE id = ?', [id], 'pbx');
   return { id, did: str(current.DID), ext: str(current.ext) };
+}
+
+// ---------------------------------------------------------------------------
+// Ranges
+// ---------------------------------------------------------------------------
+
+export interface DidRangeInput {
+  start: string;
+  end: string;
+  ext: string;
+  /** The caller has confirmed a range of more than RANGE_CONFIRM_ABOVE numbers. */
+  confirmed: boolean;
+}
+
+export interface DidRangeResult {
+  start: string;
+  end: string;
+  ext: string;
+  total: number;
+  added: number;
+  /** Numbers in the range that were already in the table and were left as they were. */
+  skipped: number;
+}
+
+/** Check a posted range: two numbers of the same length, start not after end, within RANGE_MAX. */
+export function parseDidRangeInput(body: unknown): DidRangeInput {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const start = parseDidInput({ did: b.start, ext: b.ext });
+  const end = parseDidInput({ did: b.end, ext: b.ext });
+  if (start.did.length !== end.did.length) throw new ProvisioningError(400, 'The first and last number must have the same number of digits');
+  if (end.did < start.did) throw new ProvisioningError(400, 'The last number is before the first');
+  const total = Number(end.did) - Number(start.did) + 1;
+  if (total > RANGE_MAX) throw new ProvisioningError(400, `A range can add at most ${RANGE_MAX} DIDs at once (this one is ${total})`);
+  return { start: start.did, end: end.did, ext: start.ext, confirmed: b.confirmed === true };
+}
+
+/** The numbers from start to end, keeping leading zeros. */
+export function expandRange(start: string, end: string): string[] {
+  const out: string[] = [];
+  const from = Number(start);
+  const to = Number(end);
+  for (let n = from; n <= to; n++) out.push(String(n).padStart(start.length, '0'));
+  return out;
+}
+
+/**
+ * Add every number from start to end, all ringing the same destination. Numbers already in the
+ * table are left alone and counted as skipped. More than RANGE_CONFIRM_ABOVE numbers is refused
+ * unless `confirmed` is set.
+ */
+export async function createDidRange(input: DidRangeInput): Promise<DidRangeResult> {
+  const numbers = expandRange(input.start, input.end);
+  if (numbers.length > RANGE_CONFIRM_ABOVE && !input.confirmed) {
+    throw new ProvisioningError(400, `This range is ${numbers.length} DIDs; confirm that you want to add more than ${RANGE_CONFIRM_ABOVE}`);
+  }
+  const placeholders = numbers.map(() => '(?, ?)').join(', ');
+  const params = numbers.flatMap((n) => [input.ext, n]);
+  // IGNORE leaves a number that is already there (or appears meanwhile) untouched.
+  const res = await execute(`INSERT IGNORE INTO DIDs (ext, DID) VALUES ${placeholders}`, params, 'pbx');
+  const added = Number(res.affectedRows) || 0;
+  return { start: input.start, end: input.end, ext: input.ext, total: numbers.length, added, skipped: numbers.length - added };
 }

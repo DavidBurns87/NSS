@@ -214,6 +214,16 @@ export class ProvisioningController {
     return respond(result);
   }
 
+  /** Add every number from `start` to `end`, all ringing `ext`. Over 100 needs `confirmed: true`. */
+  @Post('/api/provisioning/dids/range', { status: 201 })
+  @Auth('admin')
+  async createDidRange(@Req() req: Request) {
+    const input = await guarded(async () => dids.parseDidRangeInput(req.body));
+    const result = await guarded(() => dids.createDidRange(input));
+    setRedactedAuditDetail(req, { start: input.start, end: input.end, ext: input.ext, added: result.added, skipped: result.skipped });
+    return respond(result);
+  }
+
   @Put('/api/provisioning/dids/:id')
   @Auth('admin')
   async updateDid(@Req() req: Request) {

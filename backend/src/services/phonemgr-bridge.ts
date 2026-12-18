@@ -113,3 +113,34 @@ export async function removeDigiumProfile(ext: string): Promise<string[]> {
   }
   return problems;
 }
+
+const TFTP_DIR = '/tftpboot';
+
+/**
+ * Remove a deleted phone's provisioning files, the same set PhoneManager's DeletePhone removes:
+ * /tftpboot/*_<mac without colons>.* (MAC in lower case, as stored). Best effort: returns what
+ * could not be done.
+ */
+export async function removeTftpFiles(mac: string): Promise<string[]> {
+  const normalized = normalizeMac(mac);
+  if (!normalized) return ['invalid MAC address'];
+  // normalized is validated hex, so it is safe inside a regular expression.
+  const re = new RegExp(`^[^/]+_${normalized.replace(/:/g, '')}\\.[^/]+$`);
+  const problems: string[] = [];
+  let names: string[];
+  try {
+    names = await fs.promises.readdir(TFTP_DIR);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    return [`${TFTP_DIR}: ${(e as Error).message}`];
+  }
+  for (const name of names) {
+    if (!re.test(name)) continue;
+    try {
+      await fs.promises.unlink(path.join(TFTP_DIR, name));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') problems.push(`${name}: ${(e as Error).message}`);
+    }
+  }
+  return problems;
+}

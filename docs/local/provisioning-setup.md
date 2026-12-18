@@ -48,3 +48,19 @@ warning with the reason. Save again after fixing it, or rebuild from PhoneManage
 - The voicemail PIN and conference PIN are never sent back to the browser; a blank or masked value
   on edit means "leave it as it is".
 - A failed create removes the rows it had already written.
+
+## Phones tab
+
+Admin → Provisioning → **Phones** does what PhoneManager's phone pages do: add, edit and delete
+a phone by MAC address.
+
+- The type list, code releases, ringtones and feature checkboxes are read from your tables:
+  `features` rows with MAC `00:00:00:00:00:00` (one set of checkboxes per type), and `general`
+  (`phone`/`code`, `ringtone`/`name`, `feature` labels). Duplicate template rows are shown once.
+- A phone's type and MAC cannot be changed after creation; delete it and add it again.
+- Saving rebuilds the phone's config files with PhoneManager's PHP, as for extensions.
+- Deleting a phone unlinks any extension on it (back to "no phone"), removes its `phones`,
+  `features` and `owners` rows, its `/tftpboot/*_<mac>.*` files and the Digium profile of each
+  extension that was on it. Like PhoneManager, it leaves other generated files (for example
+  Cisco `SEP*.cnf.xml` or Polycom files under `/home/polycom`) alone.
+- Linking a phone to an extension ("associations") is not on this page yet.

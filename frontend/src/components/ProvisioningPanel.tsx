@@ -132,7 +132,7 @@ function bodyFromForm(f: FormState, editing: boolean) {
   };
 }
 
-export function ProvisioningPanel() {
+export function ProvisioningPanel({ tabs }: { tabs?: React.ReactNode }) {
   const { t } = useTranslation();
   const [confirm, confirmDialog] = useConfirm();
   const [rows, setRows] = useState<ExtensionRow[]>([]);
@@ -261,6 +261,7 @@ export function ProvisioningPanel() {
       icon={Cable}
       title={t('provisioning.title', 'Provisioning')}
       count={rows.length}
+      tabs={tabs}
       actions={addButton}
       toolbar={
         <Toolbar

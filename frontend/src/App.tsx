@@ -20,7 +20,7 @@ import { ActiveCallsPanel } from './components/ActiveCallsPanel';
 import { QueuesPanel } from './components/QueuesPanel';
 import { CallLogPanel } from './components/CallLogPanel';
 import { LogsPanel } from './components/LogsPanel';
-import { ProvisioningPanel } from './components/ProvisioningPanel';
+import { Provisioning } from './components/Provisioning';
 import { RecordingsPanel } from './components/RecordingsPanel';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
 import { UsersPanel } from './components/UsersPanel';
@@ -1042,7 +1042,7 @@ function App({ onLogout }: AppProps) {
           {activeTab === 'recordings' && getUser()?.role === 'admin' && (
             <RecordingsPanel tabs={callHistoryTabs} dateRange={dateRange} onDateRangeChange={setDateRange} />
           )}
-          {activeTab === 'provisioning' && getUser()?.role === 'admin' && <ProvisioningPanel />}
+          {activeTab === 'provisioning' && getUser()?.role === 'admin' && <Provisioning />}
           {activeTab === 'logs' && getUser()?.role === 'admin' && <LogsPanel />}
           {activeTab === 'profile' && <ProfilePanel />}
           {activeTab === 'settings' && (getUser()?.role === 'admin' || getUser()?.role === 'supervisor') && <SettingsPanel />}

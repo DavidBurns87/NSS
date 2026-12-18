@@ -8,6 +8,7 @@ import { Controller, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { setRedactedAuditDetail } from '../../core/audit';
 import { getLogger } from '../../core/logger';
+import * as phones from '../../services/phones';
 import * as prov from '../../services/provisioning';
 import { HttpError } from '../http-error';
 import { respond } from '../respond';
@@ -25,6 +26,10 @@ async function guarded<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+function macParam(req: Request): string {
+  return String(req.params.mac ?? '').trim();
+}
+
 function extParam(req: Request): string {
   return String(req.params.ext ?? '').trim();
 }
@@ -40,6 +45,11 @@ function auditOf(input: prov.ExtensionInput) {
     conference: input.conference.enabled,
     secret: input.secret ? 'changed' : 'unchanged',
   };
+}
+
+/** What an audit row records about a phone save. */
+function phoneAudit(input: phones.PhoneInput) {
+  return { mac: input.mac, type: input.type, description: input.description, code: input.code, gmt: input.gmt, ringtone: input.ringtone, features: input.features };
 }
 
 @Controller()
@@ -91,6 +101,58 @@ export class ProvisioningController {
     const before = await prov.getExtension(ext);
     const result = await guarded(() => prov.deleteExtension(ext));
     setRedactedAuditDetail(req, { extension: ext, name: before?.name ?? null, mac: before?.mac ?? null });
+    return respond(result);
+  }
+
+  // ---- Phones -----------------------------------------------------------
+
+  /** Types, code releases, ringtones and feature checkboxes the phone form offers. */
+  @Get('/api/provisioning/phone-options')
+  @Auth('admin')
+  async getPhoneOptions() {
+    return respond(await phones.getPhoneOptions());
+  }
+
+  @Get('/api/provisioning/phones')
+  @Auth('admin')
+  async listPhones() {
+    return respond(await phones.listPhones());
+  }
+
+  @Get('/api/provisioning/phones/:mac')
+  @Auth('admin')
+  async getPhone(@Req() req: Request) {
+    const mac = macParam(req);
+    const detail = await phones.getPhone(mac);
+    if (!detail) throw new HttpError(404, `Phone ${mac} not found`);
+    return respond(detail);
+  }
+
+  @Post('/api/provisioning/phones', { status: 201 })
+  @Auth('admin')
+  async createPhone(@Req() req: Request) {
+    const input = phones.parsePhoneInput(req.body, 'create');
+    const result = await guarded(() => phones.createPhone(input));
+    setRedactedAuditDetail(req, phoneAudit(input));
+    return respond(result);
+  }
+
+  @Put('/api/provisioning/phones/:mac')
+  @Auth('admin')
+  async updatePhone(@Req() req: Request) {
+    const input = phones.parsePhoneInput(req.body, 'update', macParam(req));
+    const result = await guarded(() => phones.updatePhone(input));
+    setRedactedAuditDetail(req, phoneAudit(input));
+    return respond(result);
+  }
+
+  @Delete('/api/provisioning/phones/:mac')
+  @Auth('admin')
+  async deletePhone(@Req() req: Request) {
+    const mac = macParam(req);
+    const before = await phones.getPhone(mac);
+    const result = await guarded(() => phones.deletePhone(mac));
+    setRedactedAuditDetail(req, { mac: before?.mac ?? mac, type: before?.type ?? null, extensions: before?.extensions.map((e) => e.ext) ?? [] });
     return respond(result);
   }
 }

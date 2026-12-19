@@ -1,0 +1,19 @@
+/* Admin → Calendar: a month grid of holidays. Tokens and logical properties only. */
+.cal-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-3); }
+.cal-title { font-size: var(--text-lg); font-weight: 600; min-inline-size: 11ch; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-card); }
+.cal-dow { padding: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); text-align: center; background: var(--bg-secondary); border-block-end: 1px solid var(--border); }
+.cal-day { display: flex; flex-direction: column; gap: var(--space-1); min-block-size: 96px; padding: var(--space-1); border-inline-end: 1px solid var(--border-subtle); border-block-end: 1px solid var(--border-subtle); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; min-inline-size: 0; }
+.cal-day:nth-child(7n) { border-inline-end: 0; }
+.cal-day:hover { background: var(--bg-hover); }
+.cal-day.is-outside { background: var(--bg-secondary); color: var(--text-muted); }
+.cal-num { font-size: var(--text-sm); font-weight: 600; align-self: flex-start; padding-inline: var(--space-1); border-radius: var(--radius-pill); }
+.cal-day.is-today .cal-num { background: var(--accent); color: var(--bg-card); }
+.cal-chip { display: block; inline-size: 100%; padding: 2px var(--space-1); border: 0; border-radius: var(--radius-xs); font: inherit; font-size: var(--text-xs); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; background: var(--accent-light); color: var(--text-primary); }
+.cal-chip.is-company { background: var(--bg-hover); border-inline-start: 3px solid var(--info); }
+.cal-chip.is-all { border-inline-start: 3px solid var(--accent); }
+.cal-chip:hover { outline: 1px solid var(--accent); }
+.cal-more { font-size: var(--text-xs); color: var(--text-muted); padding-inline: var(--space-1); }
+.cal-times { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.cal-rec { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 720px) { .cal-day { min-block-size: 64px; } .cal-chip { font-size: var(--text-xs); } }

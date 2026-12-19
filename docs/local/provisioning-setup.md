@@ -125,3 +125,17 @@ change applies to the next call with no reload.
   page shows a warning; if only the reload fails, the page says to run `dialplan reload` yourself.
   OpDesk must be able to write that file (it runs as root, so normally it can).
 
+
+## Calendar page (Admin → Calendar)
+
+Holidays on a month calendar. Click a day to add one, click a holiday to edit or delete it. Each holiday is one row in the `holiday` table of the `asterisk` database (`HOLIDAY_TABLE` in `.env` changes the name):
+
+| Column | Meaning |
+| --- | --- |
+| `start_date`, `end_date` | Date and time the holiday starts and ends. "All day" writes `00:00:00` to `23:59:59`; otherwise pick the times. |
+| `cdr` | The company number (from the `companys` table). Choosing **All companies** writes `NULL`. |
+| `recording_id` | The greeting to play, or `NULL`. |
+
+OpDesk only maintains the table. Acting on it in the dialplan is done separately.
+
+**Recordings.** The admin uploads a file from their own computer (up to 5 MB). It is stored exactly as uploaded, nothing is converted, as `/var/lib/asterisk/sounds/custom/<recording_id>.<extension>`, keeping the file's own extension (for example `12.g722`), so the dialplan plays it as `custom/12`. A new recording gets a number above every `recording_id` in the table and every numbered file already in the folder, so nothing existing is overwritten. Replacing a holiday's recording rewrites its own file (and removes that holiday's older file of the same number in another format); if another holiday shares the number, a new number is used. Deleting a holiday or removing its recording never deletes a file. There is no playback in the browser.

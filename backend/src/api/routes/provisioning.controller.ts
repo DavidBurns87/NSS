@@ -9,6 +9,7 @@ import type { Request } from 'express';
 import { setRedactedAuditDetail } from '../../core/audit';
 import { getLogger } from '../../core/logger';
 import * as associations from '../../services/associations';
+import * as calendar from '../../services/calendar';
 import * as dids from '../../services/dids';
 import * as phones from '../../services/phones';
 import * as prov from '../../services/provisioning';
@@ -240,6 +241,71 @@ export class ProvisioningController {
     const id = await guarded(async () => dids.parseDidId(req.params.id));
     const result = await guarded(() => dids.deleteDid(id));
     setRedactedAuditDetail(req, { id, did: result.did, ext: result.ext });
+    return respond(result);
+  }
+
+  // ---- Calendar (holidays) ----------------------------------------------
+
+  @Get('/api/provisioning/holiday-options')
+  @Auth('admin')
+  async getHolidayOptions() {
+    return respond(await calendar.getHolidayOptions());
+  }
+
+  /** Holidays, optionally only those overlapping ?from=YYYY-MM-DD&to=YYYY-MM-DD. */
+  @Get('/api/provisioning/holidays')
+  @Auth('admin')
+  async listHolidays(@Req() req: Request) {
+    const from = typeof req.query.from === 'string' ? req.query.from : undefined;
+    const to = typeof req.query.to === 'string' ? req.query.to : undefined;
+    return respond(await calendar.listHolidays({ from, to }));
+  }
+
+  @Post('/api/provisioning/holidays', { status: 201 })
+  @Auth('admin')
+  async createHoliday(@Req() req: Request) {
+    const input = await guarded(async () => calendar.parseHolidayInput(req.body));
+    const result = await guarded(() => calendar.createHoliday(input));
+    setRedactedAuditDetail(req, { id: result.id, ...input });
+    return respond(result);
+  }
+
+  @Put('/api/provisioning/holidays/:id')
+  @Auth('admin')
+  async updateHoliday(@Req() req: Request) {
+    const id = await guarded(async () => calendar.parseHolidayId(req.params.id));
+    const input = await guarded(async () => calendar.parseHolidayInput(req.body));
+    const result = await guarded(() => calendar.updateHoliday(id, input));
+    setRedactedAuditDetail(req, { id, ...input });
+    return respond(result);
+  }
+
+  @Delete('/api/provisioning/holidays/:id')
+  @Auth('admin')
+  async deleteHoliday(@Req() req: Request) {
+    const id = await guarded(async () => calendar.parseHolidayId(req.params.id));
+    const result = await guarded(() => calendar.deleteHoliday(id));
+    setRedactedAuditDetail(req, { id, start_date: result.start_date, recording_id: result.recording_id });
+    return respond(result);
+  }
+
+  /** Upload a greeting: { filename, data } with a .g722 file as base64. It is stored as it is. */
+  @Post('/api/provisioning/holidays/:id/recording', { status: 201 })
+  @Auth('admin')
+  async uploadHolidayRecording(@Req() req: Request) {
+    const id = await guarded(async () => calendar.parseHolidayId(req.params.id));
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await guarded(() => calendar.setRecording(id, String(body.filename ?? ''), body.data));
+    setRedactedAuditDetail(req, { id, recording_id: result.recording_id, filename: String(body.filename ?? '').slice(0, 100) });
+    return respond(result);
+  }
+
+  @Delete('/api/provisioning/holidays/:id/recording')
+  @Auth('admin')
+  async clearHolidayRecording(@Req() req: Request) {
+    const id = await guarded(async () => calendar.parseHolidayId(req.params.id));
+    const result = await guarded(() => calendar.clearRecording(id));
+    setRedactedAuditDetail(req, { id, recording_id: result.recording_id });
     return respond(result);
   }
 }

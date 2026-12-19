@@ -10,7 +10,7 @@
 
 import { nameFromCallerId } from '../db/manager/pbx';
 import { dbErrno, execute, query, queryOne } from '../db/pool';
-import { advertiseDids, withdrawDids } from './dundi-dids';
+import { syncDidFile } from './dundi-dids';
 import { ProvisioningError } from './provisioning';
 
 const ER_DUP_ENTRY = 1062;
@@ -108,7 +108,7 @@ export async function createDid(input: DidInput): Promise<DidWrite> {
     if (dbErrno(e) === ER_DUP_ENTRY) throw new ProvisioningError(409, `DID ${input.did} already exists`);
     throw e;
   }
-  return { id, did: input.did, ext: input.ext, warnings: await advertiseDids([input.did]) };
+  return { id, did: input.did, ext: input.ext, warnings: await syncDidFile({ add: [input.did] }) };
 }
 
 export async function updateDid(id: number, input: DidInput): Promise<DidWrite> {
@@ -123,8 +123,7 @@ export async function updateDid(id: number, input: DidInput): Promise<DidWrite> 
   }
   // A changed number moves in the DUNDi file too; an unchanged one is only checked to be there.
   const old = str(current.DID);
-  const warnings = old && old !== input.did ? await withdrawDids([old]) : [];
-  warnings.push(...(await advertiseDids([input.did])));
+  const warnings = await syncDidFile({ add: [input.did], remove: old && old !== input.did ? [old] : [] });
   return { id, did: input.did, ext: input.ext, warnings };
 }
 
@@ -132,7 +131,7 @@ export async function deleteDid(id: number): Promise<DidWrite> {
   const current = await queryOne('SELECT id, ext, DID FROM DIDs WHERE id = ?', [id], 'pbx');
   if (!current) throw new ProvisioningError(404, `DID ${id} not found`);
   await execute('DELETE FROM DIDs WHERE id = ?', [id], 'pbx');
-  return { id, did: str(current.DID), ext: str(current.ext), warnings: await withdrawDids([str(current.DID)]) };
+  return { id, did: str(current.DID), ext: str(current.ext), warnings: await syncDidFile({ remove: [str(current.DID)] }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +194,6 @@ export async function createDidRange(input: DidRangeInput): Promise<DidRangeResu
   const res = await execute(`INSERT IGNORE INTO DIDs (ext, DID) VALUES ${placeholders}`, params, 'pbx');
   const added = Number(res.affectedRows) || 0;
   // Every number in the range, so the file is complete even for ones the table already had.
-  const warnings = await advertiseDids(numbers);
+  const warnings = await syncDidFile({ add: numbers });
   return { start: input.start, end: input.end, ext: input.ext, total: numbers.length, added, skipped: numbers.length - added, warnings };
 }

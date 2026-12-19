@@ -119,8 +119,9 @@ change applies to the next call with no reload.
 - **DUNDi file:** every DID is also written to `/etc/asterisk/ext-dundi-DIDs.conf`, directly
   under `[dundi-DID-advertise]`, as `exten = <number>,1,NoOp()`. Editing a number replaces its
   line, deleting a DID removes it, and a range writes every number in it. Only lines of exactly
-  that form are ever removed; anything added by hand is left alone. OpDesk does **not** reload
-  Asterisk, so run `dialplan reload` (or your usual reload) for DUNDi to pick up the change. If
-  the file cannot be written the DID is still saved and the page shows a warning. OpDesk must be
-  able to write that file (it runs as root, so normally it can).
+  that form are ever removed; anything added by hand is left alone. After a change OpDesk runs
+  `sudo asterisk -rx 'dialplan reload'` once (a range or an edit is one reload; a save that
+  changes nothing does not reload). If the file cannot be written the DID is still saved and the
+  page shows a warning; if only the reload fails, the page says to run `dialplan reload` yourself.
+  OpDesk must be able to write that file (it runs as root, so normally it can).
 

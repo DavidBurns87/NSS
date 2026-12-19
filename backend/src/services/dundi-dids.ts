@@ -7,12 +7,13 @@
  *
  * New numbers go directly under the header. Only lines of exactly that form are ever removed, so
  * anything added by hand (another priority, a comment, a different application) is left alone.
- * The file is not reloaded here.
+ * After a change the dialplan is reloaded once (see syncDidFile).
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { getLogger } from '../core/logger';
+import { reloadAsteriskDialplan } from './dialplan';
 
 const log = getLogger('services.dundi-dids');
 
@@ -65,8 +66,9 @@ function serialized<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function edit(file: string, change: (text: string) => string): Promise<void> {
-  await serialized(async () => {
+/** Rewrite the file with `change` applied. Returns true when the file actually changed. */
+async function edit(file: string, change: (text: string) => string): Promise<boolean> {
+  return serialized(async () => {
     let text = '';
     let st: fs.Stats | null = null;
     try {
@@ -76,7 +78,7 @@ async function edit(file: string, change: (text: string) => string): Promise<voi
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
     }
     const next = change(text);
-    if (next === text) return;
+    if (next === text) return false;
     const tmp = `${file}.opdesk-${process.pid}.tmp`;
     try {
       await fs.promises.mkdir(path.dirname(file), { recursive: true });
@@ -88,27 +90,36 @@ async function edit(file: string, change: (text: string) => string): Promise<voi
       await fs.promises.unlink(tmp).catch(() => undefined);
       throw e;
     }
+    return true;
   });
 }
 
-/** Add the numbers to the file. Never throws: returns a warning for the page when it cannot. */
-export async function advertiseDids(dids: string[], file = DUNDI_FILE): Promise<string[]> {
-  try {
-    await edit(file, (t) => addEntries(t, dids));
-    return [];
-  } catch (e) {
-    log.warning('Could not add DIDs to %s: %s', file, String(e));
-    return [`The DID was saved, but ${path.basename(file)} could not be updated (${(e as Error).message}).`];
-  }
+export interface DundiSyncOptions {
+  /** The file to edit (tests use a temporary one). */
+  file?: string;
+  /** Called once after the file changed; returns false when Asterisk did not reload. */
+  reload?: () => Promise<boolean>;
 }
 
-/** Remove the numbers from the file. Never throws: returns a warning for the page when it cannot. */
-export async function withdrawDids(dids: string[], file = DUNDI_FILE): Promise<string[]> {
+/**
+ * Add and/or remove numbers in one edit, then reload the dialplan once if the file changed. Never
+ * throws: the DID is already saved, so a problem comes back as a warning for the page.
+ */
+export async function syncDidFile(change: { add?: string[]; remove?: string[] }, opts: DundiSyncOptions = {}): Promise<string[]> {
+  const file = opts.file ?? DUNDI_FILE;
+  const reload = opts.reload ?? reloadAsteriskDialplan;
+  let changed: boolean;
   try {
-    await edit(file, (t) => removeEntries(t, dids));
-    return [];
+    changed = await edit(file, (t) => addEntries(removeEntries(t, change.remove ?? []), change.add ?? []));
   } catch (e) {
-    log.warning('Could not remove DIDs from %s: %s', file, String(e));
+    log.warning('Could not update %s: %s', file, String(e));
     return [`The DID was saved, but ${path.basename(file)} could not be updated (${(e as Error).message}).`];
   }
+  if (!changed) return [];
+  try {
+    if (await reload()) return [];
+  } catch (e) {
+    log.warning('Dialplan reload failed: %s', String(e));
+  }
+  return [`${path.basename(file)} was updated, but the dialplan reload failed; run "dialplan reload" on the PBX.`];
 }

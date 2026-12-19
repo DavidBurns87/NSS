@@ -5,8 +5,7 @@ jest.mock('../src/db/pool', () => {
   return { ...actual, query: jest.fn(), queryOne: jest.fn(), execute: jest.fn() };
 });
 jest.mock('../src/services/dundi-dids', () => ({
-  advertiseDids: jest.fn(async () => []),
-  withdrawDids: jest.fn(async () => []),
+  syncDidFile: jest.fn(async () => []),
 }));
 jest.mock('../src/services/dialplan', () => ({
   subprocessRun: jest.fn(async () => ({ returncode: 0, stdout: '', stderr: '' })),
@@ -22,14 +21,12 @@ import { ProvisioningController } from '../src/api/routes/provisioning.controlle
 const q = pool.query as jest.Mock;
 const q1 = pool.queryOne as jest.Mock;
 const ex = pool.execute as jest.Mock;
-const advertise = dundi.advertiseDids as jest.Mock;
-const withdraw = dundi.withdrawDids as jest.Mock;
+const sync = dundi.syncDidFile as jest.Mock;
 
 beforeAll(() => setLogLevel('ERROR'));
 beforeEach(() => {
   jest.resetAllMocks();
-  advertise.mockResolvedValue([]);
-  withdraw.mockResolvedValue([]);
+  sync.mockResolvedValue([]);
 });
 
 describe('parseDidInput', () => {
@@ -173,38 +170,37 @@ describe('DUNDi file', () => {
   it('advertises a created DID and reports a file problem without failing the save', async () => {
     q1.mockResolvedValueOnce(null);
     ex.mockResolvedValueOnce({ insertId: 7, affectedRows: 1 });
-    advertise.mockResolvedValueOnce(['file busy']);
+    sync.mockResolvedValueOnce(['file busy']);
     const r = await dids.createDid({ did: '2565551234', ext: '' });
-    expect(advertise).toHaveBeenCalledWith(['2565551234']);
+    expect(sync).toHaveBeenCalledWith({ add: ['2565551234'] });
     expect(r).toMatchObject({ id: 7, warnings: ['file busy'] });
   });
   it('does not touch the file when the insert fails', async () => {
     q1.mockResolvedValueOnce({ id: 3, ext: '' });
     await expect(dids.createDid({ did: '2565551234', ext: '' })).rejects.toMatchObject({ status: 409 });
-    expect(advertise).not.toHaveBeenCalled();
+    expect(sync).not.toHaveBeenCalled();
   });
-  it('moves the line when the number changes and only re-checks it when it does not', async () => {
+  it('moves the line in one edit when the number changes, and only re-checks it when it does not', async () => {
     q1.mockResolvedValueOnce({ id: 5, DID: '2565551111' }).mockResolvedValueOnce(null);
     ex.mockResolvedValueOnce({ affectedRows: 1 });
     await dids.updateDid(5, { did: '2565552222', ext: '' });
-    expect(withdraw).toHaveBeenCalledWith(['2565551111']);
-    expect(advertise).toHaveBeenCalledWith(['2565552222']);
-    withdraw.mockClear();
+    expect(sync).toHaveBeenCalledWith({ add: ['2565552222'], remove: ['2565551111'] });
     q1.mockResolvedValueOnce({ id: 5, DID: '2565552222' }).mockResolvedValueOnce({ id: 5, ext: '' });
     ex.mockResolvedValueOnce({ affectedRows: 1 });
     await dids.updateDid(5, { did: '2565552222', ext: '2001' });
-    expect(withdraw).not.toHaveBeenCalled();
+    expect(sync).toHaveBeenLastCalledWith({ add: ['2565552222'], remove: [] });
   });
   it('withdraws a deleted DID', async () => {
     q1.mockResolvedValueOnce({ id: 5, ext: '', DID: '2565551234' });
     ex.mockResolvedValueOnce({ affectedRows: 1 });
     await dids.deleteDid(5);
-    expect(withdraw).toHaveBeenCalledWith(['2565551234']);
+    expect(sync).toHaveBeenCalledWith({ remove: ['2565551234'] });
   });
-  it('advertises every number of a range, including ones the table already had', async () => {
+  it('advertises every number of a range, including ones the table already had, in one edit', async () => {
     ex.mockResolvedValueOnce({ affectedRows: 1 });
     await dids.createDidRange({ start: '2565551200', end: '2565551202', ext: '', confirmed: false });
-    expect(advertise).toHaveBeenCalledWith(['2565551200', '2565551201', '2565551202']);
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(sync).toHaveBeenCalledWith({ add: ['2565551200', '2565551201', '2565551202'] });
   });
 });
 

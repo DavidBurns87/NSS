@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { setLogLevel } from '../src/core/logger';
-import { addEntries, advertiseDids, removeEntries, withdrawDids } from '../src/services/dundi-dids';
+import { addEntries, removeEntries, syncDidFile } from '../src/services/dundi-dids';
 
 beforeAll(() => setLogLevel('CRITICAL'));
 
@@ -50,49 +50,70 @@ describe('removeEntries', () => {
   });
 });
 
-describe('file handling', () => {
+describe('syncDidFile', () => {
   let dir: string;
   let file: string;
+  let reload: jest.Mock;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dundi-'));
     file = path.join(dir, 'ext-dundi-DIDs.conf');
+    reload = jest.fn(async () => true);
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const sync = (change: { add?: string[]; remove?: string[] }) => syncDidFile(change, { file, reload });
 
-  it('adds, then removes, and leaves no temporary file', async () => {
+  it('adds, then removes, reloading once each time and leaving no temporary file', async () => {
     fs.writeFileSync(file, '[dundi-DID-advertise]\n', { mode: 0o640 });
-    expect(await advertiseDids(['2565551200'], file)).toEqual([]);
+    expect(await sync({ add: ['2565551200'] })).toEqual([]);
     expect(fs.readFileSync(file, 'utf8')).toBe('[dundi-DID-advertise]\nexten = 2565551200,1,NoOp()\n');
     expect(fs.statSync(file).mode & 0o777).toBe(0o640);
-    expect(await withdrawDids(['2565551200'], file)).toEqual([]);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(await sync({ remove: ['2565551200'] })).toEqual([]);
     expect(fs.readFileSync(file, 'utf8')).toBe('[dundi-DID-advertise]\n');
+    expect(reload).toHaveBeenCalledTimes(2);
     expect(fs.readdirSync(dir)).toEqual(['ext-dundi-DIDs.conf']);
   });
+  it('replaces a number in one edit and one reload', async () => {
+    fs.writeFileSync(file, '[dundi-DID-advertise]\nexten = 2565551111,1,NoOp()\n');
+    await sync({ add: ['2565552222'], remove: ['2565551111'] });
+    expect(fs.readFileSync(file, 'utf8')).toBe('[dundi-DID-advertise]\nexten = 2565552222,1,NoOp()\n');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
   it('creates a missing file when adding, but not when removing', async () => {
-    expect(await withdrawDids(['2565551200'], file)).toEqual([]);
+    expect(await sync({ remove: ['2565551200'] })).toEqual([]);
     expect(fs.existsSync(file)).toBe(false);
-    await advertiseDids(['2565551200'], file);
+    expect(reload).not.toHaveBeenCalled();
+    await sync({ add: ['2565551200'] });
     expect(fs.readFileSync(file, 'utf8')).toBe('[dundi-DID-advertise]\nexten = 2565551200,1,NoOp()\n');
   });
-  it('does not rewrite the file when nothing changes', async () => {
+  it('neither rewrites the file nor reloads when nothing changes', async () => {
     fs.writeFileSync(file, '[dundi-DID-advertise]\nexten = 2565551200,1,NoOp()\n');
     const before = fs.statSync(file).mtimeMs;
     await new Promise((r) => setTimeout(r, 15));
-    await advertiseDids(['2565551200'], file);
+    expect(await sync({ add: ['2565551200'] })).toEqual([]);
     expect(fs.statSync(file).mtimeMs).toBe(before);
+    expect(reload).not.toHaveBeenCalled();
   });
-  it('returns a warning instead of throwing when the file cannot be written', async () => {
+  it('says so when the reload fails or throws, but keeps the file change', async () => {
+    reload.mockResolvedValueOnce(false);
+    const w1 = await sync({ add: ['2565551200'] });
+    expect(w1).toHaveLength(1);
+    expect(w1[0]).toMatch(/dialplan reload failed/);
+    reload.mockRejectedValueOnce(new Error('boom'));
+    const w2 = await sync({ add: ['2565551201'] });
+    expect(w2[0]).toMatch(/dialplan reload failed/);
+    expect(fs.readFileSync(file, 'utf8')).toContain('2565551201');
+  });
+  it('returns a warning, and does not reload, when the file cannot be written', async () => {
     fs.writeFileSync(file, 'x'); // a regular file where a directory is needed
-    const blocked = path.join(file, 'ext-dundi-DIDs.conf');
-    for (const run of [advertiseDids, withdrawDids]) {
-      const w = await run(['2565551200'], blocked);
-      expect(w).toHaveLength(1);
-      expect(w[0]).toMatch(/could not be updated/);
-    }
+    const w = await syncDidFile({ add: ['2565551200'] }, { file: path.join(file, 'ext-dundi-DIDs.conf'), reload });
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatch(/could not be updated/);
+    expect(reload).not.toHaveBeenCalled();
   });
   it('keeps every line when many saves run at once', async () => {
     fs.writeFileSync(file, '[dundi-DID-advertise]\n');
-    await Promise.all(Array.from({ length: 25 }, (_, i) => advertiseDids([`25655512${String(i).padStart(2, '0')}`], file)));
+    await Promise.all(Array.from({ length: 25 }, (_, i) => sync({ add: [`25655512${String(i).padStart(2, '0')}`] })));
     expect(fs.readFileSync(file, 'utf8').trim().split('\n')).toHaveLength(26);
   });
 });

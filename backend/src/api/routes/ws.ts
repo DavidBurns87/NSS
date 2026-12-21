@@ -266,7 +266,7 @@ export async function transferTarget(
   if (!/^[1-9][0-9]{0,2}$/.test(prio)) return null;
   const ctx = context === null || context === undefined ? '' : pyStr(context).trim();
   if (!ctx) return { context: null, priority: prio };
-  const allowed = new Set([monitor.context, 'from-internal']);
+  const allowed = new Set([monitor.context, monitor.transferContext, 'from-internal']);
   try {
     const c2c = await dbm.getSetting('CLICK_TO_CALL_CONTEXT', process.env.CLICK_TO_CALL_CONTEXT || 'from-internal');
     if (c2c) allowed.add(String(c2c).trim());

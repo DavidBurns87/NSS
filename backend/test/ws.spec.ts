@@ -343,7 +343,8 @@ describe('supervisor controls on a live call', () => {
     // Only the extension and the destination: the call's other party is found by the server.
     c.ws.send(JSON.stringify({ action: 'transfer', ext: '101', destination: '102' }));
     expect(await c.next('action_result')).toMatchObject({ action: 'transfer', success: true });
-    expect(lastRedirect()).toMatchObject({ Channel: 'PJSIP/trunk-00000002', Exten: '102' });
+    // With no context sent, the destination is dialled in localPHONES (TRANSFER_CONTEXT).
+    expect(lastRedirect()).toMatchObject({ Channel: 'PJSIP/trunk-00000002', Exten: '102', Context: 'localPHONES' });
     // Naming the extension itself as the source (an older client) changes nothing.
     c.ws.send(JSON.stringify({ action: 'transfer', source: '101', ext: '101', destination: '103' }));
     expect(await c.next('action_result')).toMatchObject({ action: 'transfer', success: true });

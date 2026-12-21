@@ -391,6 +391,8 @@ export class AMIExtensionsMonitor {
   username: string;
   secret: string;
   context: string;
+  /** Where a transfer sends the call (a Redirect): TRANSFER_CONTEXT, default localPHONES. */
+  transferContext: string;
 
   // Optional CRM connector + call-data sync (push) config.
   crmConnector: CRMConnector | null;
@@ -451,6 +453,7 @@ export class AMIExtensionsMonitor {
     this.username = opts.username || env('AMI_USERNAME', '');
     this.secret = opts.secret || env('AMI_SECRET', '');
     this.context = opts.context || env('AMI_CONTEXT', 'ext-local');
+    this.transferContext = env('TRANSFER_CONTEXT', 'localPHONES');
     this.crmConnector = opts.crmConnector ?? null;
     this.crmSyncConfig = opts.crmSyncConfig ?? (CRMSyncConfig ? new CRMSyncConfig() : null);
   }
@@ -3554,7 +3557,7 @@ export class AMIExtensionsMonitor {
       log.error(`❌ No active call on extension/number ${ext}`);
       return false;
     }
-    const ctx = opts.context || this.context || 'default';
+    const ctx = opts.context || this.transferContext;
     const resp = await this.sendAsync('Redirect', { Channel: ch, Exten: destination, Context: ctx, Priority: opts.priority || '1' });
     if (resp && resp.includes('Response: Success')) {
       log.info(`🔁 Transfer requested: ${ext} -> ${destination} in ${ctx} (channel ${ch})`);

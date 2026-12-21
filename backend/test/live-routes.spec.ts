@@ -22,7 +22,7 @@ import { runtime } from '../src/core/runtime';
 import { LiveController } from '../src/api/routes/live.controller';
 
 const ctl = new LiveController();
-const transferCall = jest.fn(async () => true);
+const transferRemote = jest.fn(async () => true);
 const syncActiveCalls = jest.fn(async () => undefined);
 
 const ADMIN = { id: 1, role: 'admin', extension: '100', live_agent_extensions: null, live_queue_names: null };
@@ -46,7 +46,7 @@ function fakeMonitor() {
     ]),
     queueEntries: new Map([['1700.1', { queue: '800', position: 1 }]]),
     syncActiveCalls,
-    transferCall,
+    transferRemote,
     memberStatus: (mb: Record<string, unknown>) => (mb.status ? String(mb.status) : '2'),
     displayCall: (ext: string) => m.activeCalls.get(ext),
   };
@@ -147,12 +147,12 @@ test('the queue picker lists only the queues of a non-admin\'s groups', async ()
 test('transfer uses the users own extension', async () => {
   who = { id: 7, role: 'agent', extension: '1009', live_agent_extensions: [], live_queue_names: [] };
   expect(await ctl.transferCall(req({ destination: ' 2002 ' }))).toEqual({ ok: true, source: '1001', destination: '2002' });
-  expect(transferCall).toHaveBeenCalledWith('1001', '2002');
+  expect(transferRemote).toHaveBeenCalledWith('1001', '2002');
 });
 
 test('transfer errors', async () => {
   expect(await status(ctl.transferCall(req({ destination: '  ' })))).toEqual([400, 'Destination is required']);
-  transferCall.mockResolvedValueOnce(false);
+  transferRemote.mockResolvedValueOnce(false);
   expect((await status(ctl.transferCall(req({ destination: '2002' }))))[0]).toBe(500);
   expect((await status(ctl.transferCall(req({}))))[0]).not.toBe(200);
 });

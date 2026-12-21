@@ -10,7 +10,7 @@ interface ActiveCallsPanelProps {
   extensions?: Record<string, Extension>;
   onSupervisorAction: (mode: 'listen' | 'whisper' | 'barge', target: string) => void;
   onHangup?: (target: string) => void;
-  onTransfer?: (source: string, destination: string, ext: string) => void;
+  onTransfer?: (destination: string, ext: string) => void;
   onTakeOver?: (source: string, ext: string) => void;
   onSync?: () => void;
 }

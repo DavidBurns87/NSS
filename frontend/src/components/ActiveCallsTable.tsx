@@ -6,7 +6,7 @@ import { StatusBadge, DEVICE_STATUS_META } from './statusBadge';
 import { canControlExtension, getUser } from '../auth';
 import { SuperviseActions, type SuperviseMode } from './SuperviseActions';
 import { ROUTE_TONE, routeGroup, routeLabel, type RouteGroup } from './liveRoute';
-import { Badge, Dropdown, EmptyState, Table } from './ui';
+import { Badge, EmptyState, Table } from './ui';
 import type { Column } from './ui';
 import '../styles/live.css';
 
@@ -20,7 +20,7 @@ export interface ActiveCallsTableProps {
   extensionNames?: Record<string, string>;
   onSupervisorAction: (mode: SuperviseMode, target: string) => void;
   onHangup?: (target: string) => void;
-  onTransfer?: (source: string, destination: string, ext: string) => void;
+  onTransfer?: (destination: string, ext: string) => void;
   onTakeOver?: (source: string, ext: string) => void;
 }
 
@@ -134,7 +134,7 @@ interface CallActionsProps {
   call: CallInfo;
   onSupervisorAction: (mode: SuperviseMode, target: string) => void;
   onHangup?: (target: string) => void;
-  onTransfer?: (source: string, destination: string, ext: string) => void;
+  onTransfer?: (destination: string, ext: string) => void;
   onTakeOver?: (source: string, ext: string) => void;
 }
 
@@ -150,25 +150,15 @@ function CallActions({ call, onSupervisorAction, onHangup: hangup, onTransfer: t
   // agent, who is already on their own call.
   const onTakeOver = mayControl && getUser()?.role !== 'agent' ? takeOver : undefined;
   const [showTransfer, setShowTransfer] = useState(false);
-  const [transferSource, setTransferSource] = useState('');
   const [transferDest, setTransferDest] = useState('');
-
-  const callLegs = [
-    { value: call.extension, label: t('activeCalls.transfer.legExtension', { ext: call.extension }) },
-    ...(call.talking_to?.trim()
-      ? [{ value: call.talking_to.trim(), label: t('activeCalls.transfer.legTalkingTo', { ext: call.talking_to.trim() }) }]
-      : []),
-  ];
 
   const openTransfer = () => {
     setShowTransfer(true);
-    setTransferSource(call.extension);
     setTransferDest('');
   };
 
   const closeTransfer = () => {
     setShowTransfer(false);
-    setTransferSource('');
     setTransferDest('');
   };
 
@@ -202,19 +192,7 @@ function CallActions({ call, onSupervisorAction, onHangup: hangup, onTransfer: t
       </div>
       {onTransfer && showTransfer && (
         <div className="call-transfer u-col u-gap-2">
-          <div className="u-row u-gap-1">
-            <label className="u-text-xs u-fg-muted u-nowrap">
-              {t('activeCalls.transfer.source')}
-            </label>
-            <Dropdown
-              value={transferSource}
-              onChange={setTransferSource}
-              options={callLegs.map(leg => ({ value: leg.value, label: leg.label }))}
-              minWidth={120}
-            />
-          </div>
           <div className="u-wrap u-row u-gap-2">
-            <span className="u-text-xs u-fg-muted">{t('activeCalls.transfer.option1')}</span>
             <span className="u-text-xs">{t('activeCalls.transfer.transferTo')}</span>
             <input
               type="text"
@@ -231,7 +209,7 @@ function CallActions({ call, onSupervisorAction, onHangup: hangup, onTransfer: t
               onClick={() => {
                 const dest = transferDest.trim();
                 if (!dest) return;
-                onTransfer(transferSource, dest, call.extension);
+                onTransfer(dest, call.extension);
                 closeTransfer();
               }}>
               {t('common.transfer')}
@@ -239,8 +217,7 @@ function CallActions({ call, onSupervisorAction, onHangup: hangup, onTransfer: t
           </div>
           {onTakeOver && getUser()?.extension && call.talking_to?.trim() && (
             <div className="u-wrap u-row u-gap-2">
-              <span className="u-text-xs u-fg-muted">{t('activeCalls.transfer.option2')}</span>
-              <button
+                <button
                 type="button"
                 className="btn btn-sm"
                 onClick={() => {

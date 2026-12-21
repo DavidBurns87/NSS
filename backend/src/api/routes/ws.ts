@@ -543,14 +543,17 @@ export async function handleClientMessage(websocket: WebSocket, message: unknown
         return;
       }
       case 'transfer': {
-        const source = pyStr(get(m, 'source', '') ?? '').trim();
+        // The party the extension talks to is what moves: the extension's own phone never is, so
+        // a `source` from the client only helps find which extension's call is meant.
+        const ext = pyStr(get(m, 'ext', '') ?? '').trim();
+        const source = pyStr(get(m, 'source', '') ?? '').trim() || ext;
         const destination = pyStr(get(m, 'destination', '') ?? '').trim();
         if (!source || !destination) {
-          await send(actionResult('transfer', false, 'Source and destination required'));
+          await send(actionResult('transfer', false, 'Extension and destination required'));
           return;
         }
-        const owner = transferSourceOwner(scope, monitor, source, pyStr(get(m, 'ext', '') ?? ''));
-        auditLive(scope, 'transfer', owner ?? source, !!owner, { source, destination });
+        const owner = transferSourceOwner(scope, monitor, source, ext);
+        auditLive(scope, 'transfer', owner ?? source, !!owner, { destination });
         if (!owner) {
           await send(actionResult('transfer', false, 'Not allowed to control this extension'));
           return;
@@ -560,8 +563,8 @@ export async function handleClientMessage(websocket: WebSocket, message: unknown
           await send(actionResult('transfer', false, 'Transfer context not allowed'));
           return;
         }
-        const result = await monitor.transferCall(source, destination, { ...redirect, owner });
-        await send(actionResult('transfer', result, `${result ? 'Transfer requested' : 'Failed to transfer'} ${source} to ${destination}`));
+        const result = await monitor.transferRemote(owner, destination, redirect);
+        await send(actionResult('transfer', result, `${result ? 'Transfer requested' : 'Failed to transfer'} the call of ${owner} to ${destination}`));
         if (result) await broadcastNow();
         return;
       }
@@ -580,7 +583,7 @@ export async function handleClientMessage(websocket: WebSocket, message: unknown
         } else if (!redirect) {
           await send(actionResult('take_over', false, 'Transfer context not allowed'));
         } else {
-          const result = await monitor.transferCall(source, destination, { ...redirect, owner });
+          const result = await monitor.transferRemote(owner, destination, redirect);
           await send(actionResult('take_over', result,
             `${result ? 'Call transferred to you' : 'Failed to take over'} (${source} → ${destination})`));
           if (result) await broadcastNow();

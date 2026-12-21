@@ -253,7 +253,7 @@ describe('actions', () => {
     c.ws.send(JSON.stringify({ action: 'hangup', target: '103' }));
     expect(await c.next('action_result')).toEqual({ type: 'action_result', action: 'hangup', success: false, message: 'Not allowed to control this extension' });
     c.ws.send(JSON.stringify({ action: 'transfer', source: '101' }));
-    expect(await c.next('action_result')).toMatchObject({ success: false, message: 'Source and destination required' });
+    expect(await c.next('action_result')).toMatchObject({ success: false, message: 'Extension and destination required' });
     c.ws.close();
   });
 });
@@ -337,6 +337,27 @@ describe('supervisor controls on a live call', () => {
     c.ws.close();
   });
 
+  it('never moves the extension\'s own phone: the other party is what is transferred', async () => {
+    const c = await open('/ws?token=sup');
+    await c.next('initial_state');
+    // Only the extension and the destination: the call's other party is found by the server.
+    c.ws.send(JSON.stringify({ action: 'transfer', ext: '101', destination: '102' }));
+    expect(await c.next('action_result')).toMatchObject({ action: 'transfer', success: true });
+    expect(lastRedirect()).toMatchObject({ Channel: 'PJSIP/trunk-00000002', Exten: '102' });
+    // Naming the extension itself as the source (an older client) changes nothing.
+    c.ws.send(JSON.stringify({ action: 'transfer', source: '101', ext: '101', destination: '103' }));
+    expect(await c.next('action_result')).toMatchObject({ action: 'transfer', success: true });
+    expect(lastRedirect()).toMatchObject({ Channel: 'PJSIP/trunk-00000002', Exten: '103' });
+    expect(actions.some((a) => a.Action === 'Redirect' && a.Channel === 'PJSIP/101-00000001')).toBe(false);
+    c.ws.close();
+  });
+
+  it('has nothing to transfer when the extension has no call or no other party', async () => {
+    const before = actions.length;
+    expect(await monitor.transferRemote('999', '102')).toBe(false);
+    expect(actions.slice(before).some((a) => a.Action === 'Redirect')).toBe(false);
+  });
+
   it('refuses a source the named extension is not talking to, or an extension out of scope', async () => {
     const c = await open('/ws?token=sup');
     await c.next('initial_state');
@@ -358,9 +379,9 @@ describe('supervisor controls on a live call', () => {
     expect(await c.next('action_result')).toMatchObject({ success: false, message: 'Transfer context not allowed' });
     c.ws.send(JSON.stringify({ action: 'transfer', source: '101', destination: '102', priority: 'hangup' }));
     expect(await c.next('action_result')).toMatchObject({ success: false, message: 'Transfer context not allowed' });
-    c.ws.send(JSON.stringify({ action: 'transfer', source: '101', destination: '102', context: 'from-internal', priority: '2' }));
+    c.ws.send(JSON.stringify({ action: 'transfer', ext: '101', destination: '102', context: 'from-internal', priority: '2' }));
     expect(await c.next('action_result')).toMatchObject({ success: true });
-    expect(lastRedirect()).toMatchObject({ Channel: 'PJSIP/101-00000001', Context: 'from-internal', Priority: '2' });
+    expect(lastRedirect()).toMatchObject({ Channel: 'PJSIP/trunk-00000002', Context: 'from-internal', Priority: '2' });
     c.ws.close();
   });
 

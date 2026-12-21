@@ -140,7 +140,7 @@ export class LiveController {
     return { calls };
   }
 
-  /** R55: blind-transfer the signed-in user's own current call. */
+  /** R55: blind-transfer the signed-in user's own current call: the party they talk to is sent to `destination`. */
   @Post('/api/calls/transfer')
   @Auth('user')
   async transferCall(@Req() req: Request) {
@@ -160,7 +160,7 @@ export class LiveController {
     if (!sourceExt) throw new HttpError(400, 'No extension associated with current user');
     const dest = (body.destination || '').trim();
     if (!dest) throw new HttpError(400, 'Destination is required');
-    const ok = await monitor.transferCall(sourceExt, dest);
+    const ok = await monitor.transferRemote(sourceExt, dest);
     if (!ok) throw new HttpError(500, 'Failed to transfer call');
     await broadcastStateNow();
     setRedactedAuditDetail(req, { source: sourceExt, destination: dest });

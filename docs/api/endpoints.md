@@ -71,7 +71,7 @@ AMI connection health. Admins and API keys get the PBX-wide counts; anyone else 
 ### `POST /api/calls/transfer`
 **Auth:** JWT (any)
 
-Transfers the caller's own active softphone call. **Not key-reachable** — it resolves the
+Transfers the caller's own active softphone call: the party they are talking to is sent to `destination` (a blind transfer by Redirect), and the caller's own phone is never the one moved. **Not key-reachable** — it resolves the
 source extension from the calling *user's* WebRTC credentials, which a machine principal
 does not have.
 

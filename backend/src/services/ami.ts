@@ -3566,6 +3566,29 @@ export class AMIExtensionsMonitor {
     return false;
   }
 
+  /**
+   * Blind transfer the call of extension `owner`: the party it is talking to is sent to
+   * `destination`, never the extension's own phone (which would drop the caller). False when
+   * the extension has no call, or no other party yet.
+   */
+  async transferRemote(
+    owner: string,
+    destination: string,
+    opts: { context?: string | null; priority?: string } = {},
+  ): Promise<boolean> {
+    if (!this.connected) {
+      log.error('❌ Not connected to AMI');
+      return false;
+    }
+    await this.syncActiveCalls();
+    const peer = this.callPeerOf(owner);
+    if (!peer) {
+      log.error(`❌ Extension ${owner} has no other party on its call to transfer`);
+      return false;
+    }
+    return this.transferCall(peer, destination, { ...opts, owner });
+  }
+
   static normalizeDialNumber(raw: unknown): string | null {
     return normalizeDialNumber(raw);
   }

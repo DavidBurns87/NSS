@@ -1002,7 +1002,7 @@ function App({ onLogout }: AppProps) {
               extensions={state?.extensions}
               onSupervisorAction={handleSupervisorAction}
               onHangup={(target) => sendAction({ action: 'hangup', target })}
-              onTransfer={(source, destination, ext) => sendAction({ action: 'transfer', source, destination, ext })}
+              onTransfer={(destination, ext) => sendAction({ action: 'transfer', destination, ext })}
               onTakeOver={(source, ext) => sendAction({ action: 'take_over', source, ext })}
               onSync={() => sendAction({ action: isAdminRole ? 'sync' : 'sync_calls' })}
             />

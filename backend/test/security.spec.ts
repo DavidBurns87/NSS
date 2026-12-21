@@ -239,12 +239,12 @@ describe('login limiter', () => {
 });
 
 describe('getUserScope', () => {
-  it('agent: history = own extension, live = every extension (presence only) and their group queues', async () => {
+  it('agent: history = own extension, live = own + group agents and queues, presence only', async () => {
     fakeDb({ id: 5, username: 'ag', extension: '101', name: null, role: 'agent', is_active: 1 }, { extGroups: [2], agents: ['101', '102', '103'], queues: ['600'] });
     const s = await getUserScope(5);
     expect(s.allowed_agent_extensions).toEqual(['101']);
     expect(s.allowed_queue_names).toEqual([]);
-    expect(s.live_agent_extensions).toBeNull();
+    expect(s.live_agent_extensions).toEqual(['101', '102', '103']);
     expect(s.live_queue_names).toEqual(['600']);
     expect(s.monitor_modes).toEqual([]);
     expect(s.presence_only).toBe(true);

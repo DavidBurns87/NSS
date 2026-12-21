@@ -602,7 +602,7 @@ function App({ onLogout }: AppProps) {
     // Admin-only tabs. Without this a supervisor navigating to /logs gets a blank
     // <main> rather than being sent somewhere useful.
     // Teams: a supervisor gets Users (their agents), never Groups.
-    if (userRole !== 'admin' && (['logs', 'groups', 'provisioning', 'dids', 'calendar'].includes(activeTab) || (activeTab === 'users' && userRole !== 'supervisor'))) {
+    if (userRole !== 'admin' && (['logs', 'groups', 'provisioning', 'dids', 'calendar', 'settings'].includes(activeTab) || (activeTab === 'users' && userRole !== 'supervisor'))) {
       navigate(`/${defaultTabFor(getUser()?.role)}`, { replace: true });
     }
   }, [userRole, activeTab, navigate]);
@@ -692,7 +692,7 @@ function App({ onLogout }: AppProps) {
       isAdminRole && { tab: 'provisioning', label: t('nav.provisioning', 'Provisioning'), Icon: Cable },
       isAdminRole && { tab: 'dids', label: t('nav.dids', 'DIDs'), Icon: PhoneIncoming },
       isAdminRole && { tab: 'calendar', label: t('nav.calendar', 'Calendar'), Icon: CalendarDays },
-      (isAdminRole || role === 'supervisor') && { tab: 'settings', label: t('header.settings', 'Settings'), Icon: Settings },
+      isAdminRole && { tab: 'settings', label: t('header.settings', 'Settings'), Icon: Settings },
       isAdminRole && { tab: 'logs', label: t('nav.logs', 'Logs'), Icon: ScrollText },
     ] },
   ] as { key: string; label: string; items: (NavItem | false)[] }[])
@@ -1055,7 +1055,7 @@ function App({ onLogout }: AppProps) {
           {activeTab === 'calendar' && getUser()?.role === 'admin' && <CalendarPanel />}
           {activeTab === 'logs' && getUser()?.role === 'admin' && <LogsPanel />}
           {activeTab === 'profile' && <ProfilePanel />}
-          {activeTab === 'settings' && (getUser()?.role === 'admin' || getUser()?.role === 'supervisor') && <SettingsPanel />}
+          {activeTab === 'settings' && getUser()?.role === 'admin' && <SettingsPanel />}
         </main>
       </div>
 

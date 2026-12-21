@@ -37,6 +37,7 @@ import { SettingsController } from './api/routes/settings.controller';
 import { AnalyticsController } from './api/routes/analytics.controller';
 import { ReportsController } from './api/routes/reports.controller';
 import { FirewallController } from './api/routes/firewall.controller';
+import { PhonebookController } from './api/routes/phonebook.controller';
 import { ProvisioningController } from './api/routes/provisioning.controller';
 import { shutdown, startup } from './core/lifespan';
 
@@ -76,6 +77,7 @@ export const CONTROLLERS = [
   AnalyticsController,
   ReportsController,
   FirewallController,
+  PhonebookController,
   ProvisioningController,
   SystemController,
   SpaController, // last: the GET catch-all

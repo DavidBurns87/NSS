@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Phone, PhoneIncoming, RefreshCw, Radio, Clock, List, LayoutGrid, Headset, HeadphoneOff, Pause, Smartphone,
+  Phone, PhoneIncoming, RefreshCw, Radio, Clock, Headset, HeadphoneOff, Pause, Smartphone,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -17,7 +16,7 @@ import { AgentTimelineModal } from './AgentTimelineModal';
 import { AgentCallsModal } from './AgentCallsModal';
 import { todayStr } from './analyticsUtils';
 import { countBy, presentOptions, showFilter } from '../lib/filters';
-import { Dropdown, EmptyState, Page, SearchInput, Toolbar, ButtonGroup } from './ui';
+import { Dropdown, EmptyState, Page, SearchInput, Toolbar } from './ui';
 import { fmtTimer } from '../lib/format';
 import type { DropdownOption } from './ui';
 import '../styles/live.css';
@@ -40,15 +39,6 @@ interface ExtensionsPanelProps {
   sendAction: (action: ActionMessage) => void;
   /** Put a number in the softphone and open it; absent when this user has no web phone. */
   onCallExtension?: (ext: string) => void;
-}
-
-type ViewMode = 'grid' | 'list';
-const VIEW_STORAGE_KEY = 'opdesk:extensions-view';
-
-/** Grid/List choice is per user: several people may share one browser. */
-function viewStorageKey(): string {
-  const id = getUser()?.id;
-  return id != null ? `${VIEW_STORAGE_KEY}:${id}` : VIEW_STORAGE_KEY;
 }
 
 /** What the Status filter narrows by: the status the card's badge is showing. */
@@ -169,7 +159,7 @@ interface ExtensionRow {
   agent?: AgentStateInfo;
 }
 
-/** The live wiring every card and row shares, so the two views cannot drift apart. */
+/** The live wiring every row shares. */
 interface RowContext {
   now: number;
   reasons: PauseReason[];
@@ -201,16 +191,8 @@ export function ExtensionsPanel({
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
-  const [storageKey] = useState(viewStorageKey);
-  const [view, setView] = useState<ViewMode>(() => {
-    try { return localStorage.getItem(storageKey) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
-  });
   const [timelineFor, setTimelineFor] = useState<{ ext: string; name: string } | null>(null);
   const [callsFor, setCallsFor] = useState<{ ext: string; name: string } | null>(null);
-
-  useEffect(() => {
-    try { localStorage.setItem(storageKey, view); } catch { /* best-effort */ }
-  }, [storageKey, view]);
 
   const rows = useMemo<ExtensionRow[]>(() => Object.values(extensions)
     .sort((a, b) => a.extension.localeCompare(b.extension, undefined, { numeric: true }))
@@ -301,16 +283,6 @@ export function ExtensionsPanel({
       count={rows.length}
       actions={
         <>
-          <ButtonGroup<ViewMode>
-            size="md"
-            value={view}
-            onChange={setView}
-            ariaLabel={t('extensions.view', 'View')}
-            options={[
-              { value: 'grid', label: t('extensions.gridView', 'Grid View'), icon: <LayoutGrid size={14} /> },
-              { value: 'list', label: t('extensions.listView', 'List View'), icon: <List size={14} /> },
-            ]}
-          />
           {onSync && (
             <button type="button" className="btn btn-ghost" onClick={onSync} title={t('common.syncAll')}>
               <RefreshCw size={14} />
@@ -373,16 +345,8 @@ export function ExtensionsPanel({
           description={t('extensions.noMatches', 'No extensions match these filters.')}
           action={<button type="button" className="btn" onClick={clearFilters}>{t('common.clearFilters', 'Clear filters')}</button>}
         />
-      ) : view === 'list' ? (
-        <ExtensionsList rows={filtered} ctx={ctx} menuReasons={menuReasons} />
       ) : (
-        <div className="extensions-grid">
-          <AnimatePresence>
-            {filtered.map((row) => (
-              <ExtensionCard key={row.ext.extension} row={row} ctx={ctx} menuReasons={menuReasons} />
-            ))}
-          </AnimatePresence>
-        </div>
+        <ExtensionsList rows={filtered} ctx={ctx} menuReasons={menuReasons} />
       )}
       {timelineFor && (
         <AgentTimelineModal agent={timelineFor.ext} name={timelineFor.name} dateRange={today} onClose={() => setTimelineFor(null)} />
@@ -561,72 +525,6 @@ const accentStyle = (meta: StatusMeta) => ({
   '--ext-accent': `var(${meta.varName})`,
   '--ext-accent-bg': `var(${meta.bgVar})`,
 }) as CSSProperties;
-
-/**
- * Grid View card ("style A"): status stripe, the monogram with a status ring and a
- * reachability mark, the number and name, the ⋯ menu; then the status badge with its timer
- * (amber/red against the break window, with a bar), the queue and WebRTC chips, and the live
- * call with listen/whisper/barge.
- */
-function ExtensionCard({ row, ctx, menuReasons }: { row: ExtensionRow; ctx: RowContext; menuReasons: PauseReason[] }) {
-  const { t } = useTranslation();
-  const { ext: extension, status } = row;
-  const isInCall = extension.status === 'in_call' || extension.status === 'dialing';
-  const isRinging = extension.status === 'ringing';
-  const brk = breakState(row, ctx.reasons, ctx.now);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.2 }}
-      className={`extension-card status-${extension.status}`}
-      style={accentStyle(status.meta)}
-    >
-      <div className="ext-card-top">
-        <ExtAvatar row={row} />
-        <div className="ext-identity">
-          <div className="extension-number">{extension.extension}</div>
-          {extension.name && <div className="extension-name" title={extension.name}>{extension.name}</div>}
-        </div>
-        <ActionsMenu row={row} ctx={ctx} menuReasons={menuReasons} />
-      </div>
-
-      <div className="ext-status-row">
-        <StatusBadge meta={status.meta} label={status.label} title={status.title} />
-        <StateTimer status={status} now={ctx.now} pressure={brk.pressure} />
-      </div>
-      <BreakBar {...brk} />
-
-      <div className="ext-chips">
-        <QueueChips row={row} />
-        {ctx.webrtcMap[extension.extension] === 'yes' && (
-          <span className="ext-chip is-rtc" title={t('extensions.webrtcOn')}><Radio size={12} />{t('extensions.webrtcBadge')}</span>
-        )}
-      </div>
-
-      {/* Only for the extensions whose history the viewer may read: today-stats is scoped. */}
-      <TodayLine ext={extension.extension} name={extension.name || extension.extension} ctx={ctx} />
-
-      {extension.call_info && (isInCall || isRinging) && (
-        <div className="extension-info">
-          <CallLine ext={extension} />
-          <div className="ext-call-row">
-            {extension.call_info.duration && (
-              <span className="u-row u-gap-1 u-fg-muted u-mono"><Clock size={13} />{extension.call_info.duration}</span>
-            )}
-            {isInCall && ctx.canSupervise && (
-              <span className="u-row u-gap-1 u-push-end">
-                <SuperviseActions target={extension.extension} onAction={ctx.onSupervisorAction} />
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-    </motion.div>
-  );
-}
 
 /**
  * List View ("style C"): one row-card per extension with the card's content in columns:

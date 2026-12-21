@@ -139,3 +139,9 @@ Holidays on a month calendar. Click a day to add one, click a holiday to edit or
 OpDesk only maintains the table. Acting on it in the dialplan is done separately.
 
 **Recordings.** The admin uploads a file from their own computer (up to 5 MB). It is stored exactly as uploaded, nothing is converted, as `/var/lib/asterisk/sounds/custom/<recording_id>.<extension>`, keeping the file's own extension (for example `12.g722`), so the dialplan plays it as `custom/12`. A new recording gets a number above every `recording_id` in the table and every numbered file already in the folder, so nothing existing is overwritten. Replacing a holiday's recording rewrites its own file (and removes that holiday's older file of the same number in another format); if another holiday shares the number, a new number is used. Deleting a holiday or removing its recording never deletes a file. There is no playback in the browser.
+
+## Contacts and Extensions pages
+
+**Contacts** (Work → Contacts) lists the phonebook in `/var/lib/asterisk/digium_phones/global.xml` (`PHONEBOOK_FILE` in `.env` changes the path): name, extension, company, and a call button for the softphone. It is read-only. OpDesk never writes the file, so whatever builds it today stays in charge. Everyone signed in can read it. The CRM contacts service is untouched but no longer feeds this page.
+
+The **Extensions** page (Live → Extensions) is a list only; the grid view is gone. Admins see every extension. Settings is admin-only (supervisors no longer have it); agents have no Dashboard.

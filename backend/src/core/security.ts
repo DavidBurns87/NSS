@@ -235,9 +235,9 @@ export async function isAgentUser(user: { id: number | null; extension?: string 
  *               cover (a group: its agents while they were in it, its queues while linked;
  *               a queue or an extension: from the grant's start), plus their own extension;
  *               live = what the grants cover now; control = the grants with can_control.
- *   agent       history = their own extension from when it was given to them; live = own
- *               extension + the current members and queues of their extension's current
- *               group, as presence only; control = own extension. monitor_modes = [].
+ *   agent       history = their own extension from when it was given to them; live = every
+ *               extension of the PBX, colleagues as presence only, plus the queues of their
+ *               extension's current group; control = own extension. monitor_modes = [].
  *
  * A missing user gets the Python's fallback (supervisor, empty lists) with exists=false, so
  * callers can refuse it.
@@ -293,7 +293,9 @@ export async function getUserScope(userId: number): Promise<UserScope> {
       history_windows: { ext: own, queue: {}, queue_full: [] },
       control_agent_extensions: mine,
       allowed_agent_extensions: Object.keys(own), allowed_queue_names: [],
-      live_agent_extensions: [...mine, ...team[0].filter((e) => !mine.includes(e))], live_queue_names: team[1],
+      // Every extension is listed (null = all); presence_only still reduces colleagues to their
+      // state, and control stays with their own extension. Queues stay those of their groups.
+      live_agent_extensions: null, live_queue_names: team[1],
     };
   }
   let scope: LoadedScope = { history: { ext: own, queue: {}, queue_full: [] }, liveExts: Object.keys(own), liveQueues: [], controlExts: Object.keys(own) };

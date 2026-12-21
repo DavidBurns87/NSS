@@ -173,3 +173,21 @@ describe('ConnectionManager broadcast filtering', () => {
     expect(s.sent).toHaveLength(3);
   });
 });
+
+describe('an agent sees every extension, as presence only', () => {
+  const allExt = principal({ live_agent_extensions: null, presence_only: true });
+  const state = {
+    extensions: { '101': { status: 'in_call', caller: 'Mine', talking: 5 }, '102': { status: 'in_call', caller: 'Secret', talking: 9 }, '300': { status: 'idle', caller: '' } },
+    active_calls: { '101': { peer: 'a' }, '300': { peer: 'b' } },
+    agent_states: {}, queues: {}, queue_members: {}, queue_entries: {}, stats: {},
+  };
+
+  it('lists all extensions, colleagues without caller or call details, and only their own call', () => {
+    expect(liveExtensions(allExt)).toBeNull();
+    const out = filterLiveState(allExt, state) as typeof state;
+    expect(Object.keys(out.extensions).sort()).toEqual(['101', '102', '300']);
+    expect(out.extensions['101']).toEqual(state.extensions['101']);
+    expect(JSON.stringify(out.extensions['102'])).not.toContain('Secret');
+    expect(Object.keys(out.active_calls)).toEqual(['101']);
+  });
+});

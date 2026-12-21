@@ -83,10 +83,12 @@ const THEME_KEY = 'opdesk:theme';
 // Deriving the active tab from the URL is what makes a refresh stay on the same page
 // and lets users navigate straight to /dashboard, /extensions, etc.
 const TAB_PATHS: TabType[] = ['dashboard', 'extensions', 'calls', 'queues', 'call-log', 'contacts', 'groups', 'users', 'analytics', 'recordings', 'logs', 'provisioning', 'dids', 'calendar', 'settings', 'profile'];
-const DEFAULT_TAB: TabType = 'dashboard';
-function pathToTab(pathname: string): TabType {
+// Agents have no Dashboard (admins and supervisors only): they land on Extensions.
+const defaultTabFor = (role?: string): TabType => (role === 'agent' ? 'extensions' : 'dashboard');
+function pathToTab(pathname: string, role?: string): TabType {
   const seg = pathname.replace(/^\/+/, '').split('/')[0];
-  return (TAB_PATHS as string[]).includes(seg) ? (seg as TabType) : DEFAULT_TAB;
+  if (role === 'agent' && seg === 'dashboard') return defaultTabFor(role);
+  return (TAB_PATHS as string[]).includes(seg) ? (seg as TabType) : defaultTabFor(role);
 }
 
 function formatNotifTime(iso: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
@@ -241,7 +243,7 @@ function App({ onLogout }: AppProps) {
   wsDisconnectRef.current = wsDisconnect;
   const navigate = useNavigate();
   const location = useLocation();
-  const activeTab = pathToTab(location.pathname);
+  const activeTab = pathToTab(location.pathname, getUser()?.role);
   // Theme. Default follows the device (prefers-color-scheme) until the user makes an
   // explicit choice, which is then persisted in localStorage and wins from then on.
   // Initial value is applied to <html data-theme> synchronously so there's no flash.
@@ -583,8 +585,8 @@ function App({ onLogout }: AppProps) {
   // reflects the visible panel and a refresh has a concrete route to land on.
   useEffect(() => {
     const seg = location.pathname.replace(/^\/+/, '').split('/')[0];
-    if (!(TAB_PATHS as string[]).includes(seg)) {
-      navigate(`/${DEFAULT_TAB}`, { replace: true });
+    if (!(TAB_PATHS as string[]).includes(seg) || (seg === 'dashboard' && getUser()?.role === 'agent')) {
+      navigate(`/${defaultTabFor(getUser()?.role)}`, { replace: true });
     }
   }, [location.pathname, navigate]);
 
@@ -593,15 +595,15 @@ function App({ onLogout }: AppProps) {
   // redirect away from other tabs.
   const userRole = getUser()?.role;
   useEffect(() => {
-    if (userRole === 'agent' && !['dashboard', 'extensions', 'calls', 'queues', 'call-log', 'contacts', 'profile', 'analytics'].includes(activeTab)) {
-      navigate(`/${DEFAULT_TAB}`, { replace: true });
+    if (userRole === 'agent' && !['extensions', 'calls', 'queues', 'call-log', 'contacts', 'profile', 'analytics'].includes(activeTab)) {
+      navigate(`/${defaultTabFor(getUser()?.role)}`, { replace: true });
       return;
     }
     // Admin-only tabs. Without this a supervisor navigating to /logs gets a blank
     // <main> rather than being sent somewhere useful.
     // Teams: a supervisor gets Users (their agents), never Groups.
     if (userRole !== 'admin' && (['logs', 'groups', 'provisioning', 'dids', 'calendar'].includes(activeTab) || (activeTab === 'users' && userRole !== 'supervisor'))) {
-      navigate(`/${DEFAULT_TAB}`, { replace: true });
+      navigate(`/${defaultTabFor(getUser()?.role)}`, { replace: true });
     }
   }, [userRole, activeTab, navigate]);
 
@@ -671,7 +673,7 @@ function App({ onLogout }: AppProps) {
   const isAdminRole = role === 'admin';
   const navGroups: NavGroup[] = ([
     { key: 'live', label: t('common.live', 'Live'), items: [
-      { tab: 'dashboard', label: t('nav.dashboard', 'Dashboard'), Icon: LayoutDashboard },
+      !isAgentRole && { tab: 'dashboard', label: t('nav.dashboard', 'Dashboard'), Icon: LayoutDashboard },
       { tab: 'extensions', label: t('nav.extensions'), Icon: Phone },
       { tab: 'calls', label: t('nav.activeCalls'), Icon: PhoneCall, badge: stats.active_calls_count, badgeTone: 'call' },
       // Agents see their groups' queues (read-only); hidden when they have none.
@@ -979,7 +981,7 @@ function App({ onLogout }: AppProps) {
 
         {/* ── Main content (scrollable) ── */}
         <main className="main-content">
-          {activeTab === 'dashboard' && (
+          {activeTab === 'dashboard' && !isAgentRole && (
             <DashboardPanel state={state} connected={connected} lastUpdate={lastUpdate} />
           )}
           {activeTab === 'extensions' && (

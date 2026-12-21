@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BellRing, CalendarDays, Clock, Hourglass, LayoutDashboard, Phone, Radio, TrendingUp, Users } from 'lucide-react';
-import { LineChart, Line, Tooltip as ChartTooltip, ResponsiveContainer } from 'recharts';
-import type { AppState, ExecutiveKPIResponse, CallLogRecord, VolumeTrendPoint } from '../types';
+import { BellRing, CalendarDays, Clock, Hourglass, LayoutDashboard, Radio, Users } from 'lucide-react';
+import type { AppState, ExecutiveKPIResponse, CallLogRecord } from '../types';
 import { fetchWithAuth, getUser } from '../auth';
 import { fmtTimer, parseClock } from '../lib/format';
-import { Alert, Badge, EmptyState, Loading, Page, SegmentedBar, Tooltip } from './ui';
+import { Alert, Badge, Loading, Page, SegmentedBar, Tooltip } from './ui';
 import { todayStr, useCountInternal } from './analyticsUtils';
 import { memberBucket } from './queueMemberState';
 import { splitByDirection } from './liveRoute';
@@ -50,7 +49,6 @@ function HeroStat({
  *   * the live strip -- calls in progress, callers waiting, the longest wait, ringing, workforce;
  *   * today's figures: the all-calls row (SummaryStats), then inbound and outbound (DirectionCards),
  *     the same components Analytics shows a date range with;
- *   * the 7-day volume trend and the live queue board (supervisors and admins).
  * Live figures move with the WebSocket state; today's are polled every minute.
  */
 export function DashboardPanel({ state, connected, lastUpdate }: DashboardPanelProps) {
@@ -153,7 +151,6 @@ export function DashboardPanel({ state, connected, lastUpdate }: DashboardPanelP
     [todayCalls, todayFigures, countInternal],
   );
   const [todayUnavailable, setTodayUnavailable] = useState(false);
-  const [trend, setTrend] = useState<VolumeTrendPoint[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,28 +180,6 @@ export function DashboardPanel({ state, connected, lastUpdate }: DashboardPanelP
     return () => { cancelled = true; window.clearInterval(id); };
   }, [isAgent]);
 
-  // ── Rolling 7-day volume trend (admin/supervisor only) ──
-  useEffect(() => {
-    if (isAgent) { setTrend([]); return; }
-    let cancelled = false;
-    const load = async () => {
-      const to = todayStr();
-      const from = todayStr(-6);
-      try {
-        const r = await fetchWithAuth(`/api/analytics/trend?date_from=${from}&date_to=${to}`);
-        if (!r.ok) throw new Error(String(r.status));
-        const { trend: pts } = (await r.json()) as { trend: VolumeTrendPoint[] };
-        if (!cancelled) setTrend(pts || []);
-      } catch {
-        if (!cancelled) setTrend([]);
-      }
-    };
-    load();
-    const id = window.setInterval(load, 300000);
-    return () => { cancelled = true; window.clearInterval(id); };
-  }, [isAgent]);
-
-  const trendHasData = trend.some((p) => p.total_calls > 0 || p.outbound_total > 0);
   const tip = (name: string, label: string, fallback: string): Tip =>
     ({ content: t(`dashboard.tip.${name}.text`, fallback), label });
 
@@ -331,115 +306,6 @@ export function DashboardPanel({ state, connected, lastUpdate }: DashboardPanelP
               </>
             )}
 
-            {/* ── 7-day volume trend ── */}
-            {!isAgent && !todayUnavailable && trendHasData && (
-              <div className="an-section dash-trend">
-                <div className="an-section-header">
-                  <span className="an-section-title u-row u-gap-1h">
-                    <TrendingUp size={14} />{t('dashboard.trend.title', '7-day volume')}
-                  </span>
-                  <span className="dash-trend-legend">
-                    <span className="dash-trend-key in"><i />{t('direction.inbound', 'Inbound')}</span>
-                    <span className="dash-trend-key out"><i />{t('direction.outbound', 'Outbound')}</span>
-                  </span>
-                </div>
-                <div dir="ltr">
-                  <ResponsiveContainer width="100%" height={80}>
-                    <LineChart data={trend} margin={{ top: 6, right: 6, bottom: 0, left: 6 }}>
-                      <ChartTooltip
-                        contentStyle={{
-                          background: 'var(--bg-card)',
-                          border: '1px solid var(--border-primary)',
-                          borderRadius: 'var(--radius-md)',
-                          fontSize: 'var(--text-xs)',
-                          color: 'var(--text-primary)',
-                          boxShadow: 'var(--shadow-md)',
-                        }}
-                        labelStyle={{ color: 'var(--text-muted)' }}
-                        cursor={{ stroke: 'var(--border-accent)' }}
-                        labelFormatter={(idx) => trend[idx as number]?.date ?? ''}
-                      />
-                      <Line type="monotone" dataKey="total_calls" name={t('direction.inbound', 'Inbound')} stroke="var(--accent-primary)" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="outbound_total" name={t('direction.outbound', 'Outbound')} stroke="var(--accent-teal)" strokeWidth={2} dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            {/* ── Queues, now ── An agent sees the queues of the groups they belong to (the
-                server scopes the live state), so the board shows for them whenever any
-                are in that scope, and stays out of the way when none are. */}
-            {(!isAgent || queueRows.length > 0) && (
-              <>
-                <div className="dash-section-label"><Users size={14} />{t('dashboard.queues.title', 'Live queues')}</div>
-                {queueRows.length === 0 ? (
-                  <EmptyState icon={Users} size="sm" title={t('dashboard.queues.none', 'No queues')} />
-                ) : (
-                  <div className="dash-queue-board">
-                    {queueRows.map((q) => {
-                      const segs = [
-                        { key: 'available', n: q.available },
-                        { key: 'busy', n: q.busy },
-                        { key: 'paused', n: q.paused },
-                        { key: 'unavailable', n: q.unavailable },
-                      ];
-                      return (
-                        <div key={q.ext} className={`dash-queue-card${q.understaffed || q.pastTarget ? ' has-alert' : q.waiting > 0 ? ' has-waiting' : ''}`}>
-                          <div className="dash-queue-head">
-                            <span className="dash-queue-name" title={q.name}>{q.name}</span>
-                            <Tooltip
-                              {...tip('queueWaiting', t('dashboard.queues.waiting', 'Waiting'), 'Callers holding in this queue right now.')}
-                              trigger={({ ref, ...triggerProps }) => (
-                                <span
-                                  {...triggerProps}
-                                  ref={ref}
-                                  tabIndex={0}
-                                  className={`dash-queue-waiting${q.waiting > 0 ? ' active' : ''}`}
-                                >
-                                  <Phone size={14} />{q.waiting}
-                                </span>
-                              )}
-                            />
-                          </div>
-                          <div className="dash-queue-metrics">
-                            <div className="dash-queue-metric">
-                              <span className="dash-queue-metric-label">
-                                {t('dashboard.queues.longestWait', 'Longest wait')}
-                                <Tooltip {...tip('queueLongest', t('dashboard.queues.longestWait', 'Longest wait'), 'The longest anyone has been holding in this queue.')} />
-                              </span>
-                              <span className={`dash-queue-metric-val u-mono${q.longest > q.slaSecs ? ' danger' : q.longest > 0 ? ' warn' : ''}`}>
-                                {fmtTimer(q.longest)}
-                              </span>
-                            </div>
-                            <div className="dash-queue-metric">
-                              <span className="dash-queue-metric-label">
-                                {t('dashboard.queues.agents', 'Agents')}
-                                <Tooltip {...tip('queueAgents', t('dashboard.queues.agents', 'Agents'), 'Agents on this queue and what they’re doing.')} />
-                              </span>
-                              <span className="dash-queue-metric-val">{q.total}</span>
-                            </div>
-                          </div>
-                          <div className="dash-queue-wf">
-                            <SegmentedBar
-                              size="sm"
-                              label={t('dashboard.queues.agents', 'Agents')}
-                              segments={segs.map((s) => ({ key: s.key, value: s.n }))}
-                              segmentClass={(s) => `dash-wf-seg ${s.key}`}
-                            />
-                            <div className="dash-queue-agents">
-                              <span className="dash-agent-pill available"><i />{q.available} {t('dashboard.queues.available', 'available')}</span>
-                              <span className="dash-agent-pill busy"><i />{q.busy} {t('dashboard.queues.busy', 'busy')}</span>
-                              <span className="dash-agent-pill paused"><i />{q.paused} {t('dashboard.queues.paused', 'paused')}</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
           </>
         )}
       </div>

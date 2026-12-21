@@ -33,6 +33,7 @@ import { randomInt } from 'crypto';
 import { env } from '../core/config';
 import { getLogger, pyStr } from '../core/logger';
 import { pyFloat, truthy } from '../core/py';
+import { recordingColumnName } from '../db/cdr-columns';
 import * as dbm from '../db/db-manager';
 import { commandAllowed, refused } from '../core/shadow';
 
@@ -735,7 +736,7 @@ exten => s,1,NoOp(OpDesk recording start on \${CHANNEL})
  ; b = write audio only while this channel is bridged: the file starts the moment the
  ; called party answers and ends at hangup, so ring-back and early media never land in it.
  same => n,MixMonitor(\${OPDESK_MIX},br(\${OPDESK_SP1})t(\${OPDESK_SP2}))
- same => n,Set(CDR(recordingfile)=\${OPDESK_BASE}.__FMT__)
+ same => n,Set(CDR(__RECCOL__)=\${OPDESK_BASE}.__FMT__)
  same => n,NoOp(OpDesk recording: mix=\${OPDESK_MIX} sp1=\${OPDESK_SP1} sp2=\${OPDESK_SP2})
 __VAD_RECORD_LINES__ same => n,Return()
  same => n(skip),NoOp(OpDesk recording skipped by policy: dir=\${OPDESK_DIR} ext=\${OPDESK_EXT} dst=\${EXTTOCALL})
@@ -743,6 +744,7 @@ __VAD_RECORD_LINES__ same => n,Return()
 `;
   let content = template;
   content = pyReplace(content, '__VAD_RECORD_LINES__', vadRecordLines);
+  content = pyReplace(content, '__RECCOL__', recordingColumnName());
   content = pyReplace(content, '__EXIT__', exit);
   content = pyReplace(content, '__MIXDIR__', RECORD_MIX_DIR);
   content = pyReplace(content, '__SINGLEDIR__', RECORD_SINGLE_DIR);

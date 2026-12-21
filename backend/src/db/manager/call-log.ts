@@ -12,6 +12,7 @@ import { getLogger, pyStr } from '../../core/logger';
 import { isoformat, truthy } from '../../core/py';
 import { isUnbounded, periodsOf, type Period } from '../../core/scope';
 import { callStatus } from '../../services/call-outcomes';
+import { recordingColumn } from '../cdr-columns';
 import { execute, keysetPage, likeEscape, placeholders, query, queryOne } from '../pool';
 import type { KeysetPage, Params, Row, SqlValue } from '../pool';
 import { getExtensionNamesFromDb } from './pbx';
@@ -418,7 +419,7 @@ export async function getCallLegs(
       const base = posixBasename(pyStr(opts.recordingfile).trim());
       if (!base) return [];
       const row = await queryOne(
-        "SELECT linkedid FROM cdr WHERE recordingfile = ? OR recordingfile LIKE CONCAT('%/', ?) LIMIT 1",
+        `SELECT linkedid FROM cdr WHERE ${recordingColumn()} = ? OR ${recordingColumn()} LIKE CONCAT('%/', ?) LIMIT 1`,
         [base, base],
         'cdr',
       );
@@ -787,7 +788,7 @@ export async function getCallLogFromDb(opts: CallLogQuery = {}): Promise<Row[]> 
             LEFT JOIN (
                 -- The recording can land on any leg, not just the first: MAX(NULLIF(...,''))
                 -- ignores the empty-string legs and returns the recorded filename.
-                SELECT linkedid, MAX(NULLIF(recordingfile, '')) AS recordingfile
+                SELECT linkedid, MAX(NULLIF(${recordingColumn()}, '')) AS recordingfile
                 FROM cdr
                 ${subWhere}
                 GROUP BY linkedid
@@ -1200,7 +1201,8 @@ function recordingsWhere(opts: RecordingsQuery, params: Params): string {
   // answers. An unanswered or busy call has no audio and its empty file is deleted, but the
   // CDR keeps the name, so every missed call listed as an unplayable row. A sub-second
   // answered call (billsec 0) still shows.
-  const conds = ['recordingfile IS NOT NULL', "recordingfile != ''", "disposition = 'ANSWERED'"];
+  const rec = recordingColumn();
+  const conds = [`${rec} IS NOT NULL`, `${rec} != ''`, "disposition = 'ANSWERED'"];
   if (opts.search) {
     const like = '%' + likeEscape(String(opts.search).trim()) + '%';
     conds.push('(src LIKE ? OR dst LIKE ? OR uniqueid LIKE ? OR linkedid LIKE ?)');
@@ -1230,7 +1232,7 @@ export async function getRecordingsFromDb(
     const where = recordingsWhere(opts, params);
     return await keysetPage(
       'cdr',
-      'calldate, src, dst, duration, billsec, disposition, recordingfile, uniqueid, linkedid, sequence',
+      `calldate, src, dst, duration, billsec, disposition, ${recordingColumn()} AS recordingfile, uniqueid, linkedid, sequence`,
       'cdr',
       [where.replace(/^WHERE /, '')],
       params,
@@ -1267,8 +1269,8 @@ export async function getCdrRecordingfile(uniqueid: string | null | undefined): 
   if (!uniqueid) return null;
   try {
     const row = await queryOne(
-      `SELECT COALESCE(NULLIF(c.recordingfile, ''),
-                       (SELECT MAX(NULLIF(o.recordingfile, '')) FROM cdr o WHERE o.linkedid = c.linkedid)) AS recordingfile
+      `SELECT COALESCE(NULLIF(c.${recordingColumn()}, ''),
+                       (SELECT MAX(NULLIF(o.${recordingColumn()}, '')) FROM cdr o WHERE o.linkedid = c.linkedid)) AS recordingfile
        FROM cdr c WHERE c.uniqueid = ? LIMIT 1`,
       [uniqueid],
       'cdr',

@@ -59,7 +59,7 @@ describe('getCallLogFromDb', () => {
     expect(target).toBe('cdr');
     expect(sql).toContain('last_leg.channel       AS last_channel');
     expect(sql).not.toMatch(/last_leg\.channel\s+AS channel\b/);
-    expect(sql).toContain("MAX(NULLIF(recordingfile, '')) AS recordingfile");
+    expect(sql).toContain("MAX(NULLIF(`recordingfile`, '')) AS recordingfile");
     expect(sql).toContain('rec.recordingfile');
     expect(sql).not.toContain('first_leg.recordingfile');
     // 4 GROUP BY subqueries x 2 date params, then the outer bounds, then the limit
@@ -282,7 +282,7 @@ describe('recordings list', () => {
     await getRecordingsFromDb({ limit: 10, cursor: 'abc', search: '199' });
     const args = (pool.keysetPage as jest.Mock).mock.calls[0];
     expect(args[0]).toBe('cdr');
-    expect(args[3][0]).toContain("recordingfile != ''");
+    expect(args[3][0]).toContain("`recordingfile` != ''");
     expect(args[3][0]).toContain("disposition = 'ANSWERED'");
     expect(args[4]).toEqual(['%199%', '%199%', '%199%', '%199%']);
     expect(args[6]).toEqual(['calldate', 'uniqueid', 'sequence']);

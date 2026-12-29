@@ -289,7 +289,7 @@ function App({ onLogout }: AppProps) {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  const [dateRange, setDateRange] = useRollingDateRange('30d');
+  const [dateRange, setDateRange] = useRollingDateRange('7d');
   // A tablet starts on the collapsed rail: the full sidebar took a quarter of an 820px screen
   // and pushed wide tables out of view. The button still expands it.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(

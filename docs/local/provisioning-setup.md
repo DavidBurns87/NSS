@@ -164,6 +164,6 @@ Work → Personal Contacts lets a user order the BLF keys of their own Digium ph
   - Digium P: people `/var/www/html/digium_phone_files/<ext>.xml`, keys `/var/www/html/digium_phone_files/<ext>-BLF.xml`.
   - Digium D: people `/var/lib/asterisk/digium_phones/<ext>.xml`, keys `/var/www/html/digium_phone_files/<ext>.xml`. D phones only use these while their `blf` feature is on.
 - The web server user (the one OpDesk runs as; root here) must be able to write both directories.
-- Reload commands run as `asterisk -rx "module reload res_digium_phones.so"` and `asterisk -rx "digium_phones reconfigure phone <mac, no colons>"`. If your module is named differently, tell us; it is a constant in `services/phone-keys.ts`.
+- Reload commands run as `asterisk -rx "module reload res_digium_phone.so"` and `asterisk -rx "digium_phones reconfigure phone <mac, no colons>"`. If your module is named differently, tell us; it is a constant in `services/phone-keys.ts`.
 - Layouts: P325/P330 12 keys × 20 pages, P320 4 keys, D40/45/60/62 2 keys, D65 6 keys × 4 pages, D70 20 side keys × 5 pages. The phone's registered lines take the first keys of each page; later pages restart at the first free key. P310/P315 and D80 have no keys.
 - The first time a user opens the page, the existing files are imported. After that the list lives in the app database (`phone_key_lists`, `phone_keys`, created automatically at startup).

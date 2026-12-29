@@ -124,13 +124,13 @@ describe('savePhoneKeys', () => {
     expect(write.mock.calls.map((c) => c[0])).toEqual(['/var/www/html/digium_phone_files/4331.xml', '/var/www/html/digium_phone_files/4331-BLF.xml']);
     expect(write.mock.calls[1][1]).toContain('index="2" contact_id="5001"');
     expect(run.mock.calls.map((c) => c[0])).toEqual([
-      ['asterisk', '-rx', 'module reload res_digium_phones.so'],
+      ['asterisk', '-rx', 'module reload res_digium_phone.so'],
       ['asterisk', '-rx', 'digium_phones reconfigure phone aabbccddeeff'],
     ]);
   });
   it('reports (and still stores) when Asterisk says a command failed', async () => {
     phone();
-    run.mockResolvedValueOnce({ returncode: 0, stdout: 'Unable to reload module res_digium_phones.so', stderr: '' });
+    run.mockResolvedValueOnce({ returncode: 0, stdout: 'Unable to reload module res_digium_phone.so', stderr: '' });
     const out = await pk.savePhoneKeys('agent', '4331', undefined, [person('5001')], 'ann');
     expect(out.saved).toBe(true);
     expect(out.applied).toBe(false);

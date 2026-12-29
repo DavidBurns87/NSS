@@ -160,7 +160,7 @@ export async function reloadAndReconfigure(mac: string): Promise<string[]> {
   const macNc = mac.replace(/:/g, '').toLowerCase();
   const problems: string[] = [];
   const steps: [string, string][] = [
-    ['reload', 'module reload res_digium_phones.so'],
+    ['reload', 'module reload res_digium_phone.so'],
     ['reconfigure', `digium_phones reconfigure phone ${macNc}`],
   ];
   for (const [what, cmd] of steps) {

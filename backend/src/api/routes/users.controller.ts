@@ -340,7 +340,9 @@ export class UsersController {
     await reloadExtensionsQuietly();
     const held = new Set((await dbm.getAllUsers()).map((u) => String(u.extension ?? '')));
     const names = await dbm.getExtensionNamesFromDb();
-    const free = pbx.map(String).filter((e) => !held.has(e));
+    // Plus what Provisioning created: a new extension is in nss_conf even when the source above has not got it.
+    const all = [...new Set([...pbx.map(String), ...(await dbm.getProvisionedExtensions())])].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+    const free = all.filter((e) => !held.has(e));
     return { extensions: free.map((extension) => ({ extension, name: names[extension] || extension })) };
   }
 

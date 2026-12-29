@@ -23,6 +23,7 @@ jest.mock(
     extensionExistsInPbx: jest.fn(async () => true),
     getSetting: jest.fn(async (_k: string, d: unknown) => d),
     getExtensionNamesFromDb: jest.fn(async () => ({ '100': 'Ann' })),
+    getProvisionedExtensions: jest.fn(async () => []),
     syncAgentsFromExtensions: jest.fn(),
     getAgentsList: jest.fn(),
     groupNameExists: jest.fn(),
@@ -423,6 +424,13 @@ describe("a supervisor's team (read-only)", () => {
     mocked(dbm.getAllUsers).mockResolvedValue([{ ...USER, extension: '100' }]);
     const all = await ctl.apiAvailableExtensions();
     expect(all.extensions.map((e) => e.extension)).toEqual(['101', '102']);
+  });
+
+  test('available extensions: includes an extension Provisioning made that the PBX read does not list', async () => {
+    mocked(dbm.getAllUsers).mockResolvedValue([{ ...USER, extension: '100' }]);
+    mocked(dbm.getProvisionedExtensions).mockResolvedValueOnce(['100', '103', '102']);
+    const all = await ctl.apiAvailableExtensions();
+    expect(all.extensions.map((e) => e.extension)).toEqual(['101', '102', '103']);
   });
 
   test('available extensions: 503 when the PBX cannot be read', async () => {

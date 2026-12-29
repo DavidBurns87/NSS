@@ -95,6 +95,17 @@ describe('getExtensionsFromDb', () => {
   });
 });
 
+describe('getProvisionedExtensions', () => {
+  it('lists the numeric names in nss_conf', async () => {
+    route([[/FROM nss_conf/, () => [{ name: '3001' }, { name: 3002 }, { name: '' }]]]);
+    expect(await pbx.getProvisionedExtensions()).toEqual(['3001', '3002']);
+  });
+  it('is [] when the table is missing', async () => {
+    route([[/FROM nss_conf/, () => { throw dbError(1146); }]]);
+    expect(await pbx.getProvisionedExtensions()).toEqual([]);
+  });
+});
+
 describe('getExtensionNamesFromDb', () => {
   it('tops users.name up from ps_endpoints per extension', async () => {
     route([

@@ -143,6 +143,21 @@ export async function getExtensionsFromDb(): Promise<string[] | null> {
 }
 
 /**
+ * Extensions created by Provisioning (asterisk.nss_conf.name). They are always here, whichever
+ * of FreePBX's `users` table or PJSIP realtime the rest of OpDesk happens to read, so the user
+ * form can offer an extension the moment it exists. [] when the table is missing.
+ */
+export async function getProvisionedExtensions(): Promise<string[]> {
+  try {
+    const rows = await query("SELECT name FROM nss_conf WHERE name REGEXP '^[0-9]+$' ORDER BY CAST(name AS UNSIGNED)", [], 'pbx');
+    return rows.filter((r) => truthy(r.name)).map((r) => String(r.name));
+  } catch (e) {
+    log.debug('Could not read nss_conf extensions: %s', e);
+    return [];
+  }
+}
+
+/**
  * FreePBX / Issabel trunk channel names (asterisk.trunks.channelid), so a trunk named with
  * digits only is never read as an extension. null when they cannot be read.
  */

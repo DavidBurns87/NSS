@@ -155,3 +155,15 @@ Both sit under Work and are for the signed-in user's own extension only. The ext
 **My Settings** is PhoneManager's Settings page. Phone: rings (stored in `phoneinfo.prefs.rings` as seconds, five a ring), forwarding number (`SET_fwd`), on-call number (`oncall`), music on hold (`SET_moh`). Voicemail (`voicemail_conf`): password (digits, 4 to 10, never shown back), email (`VM_email`), attach / envelope / say caller ID / operator / review / delete after email (`VM_attach`, `VM_envelope`, `VM_saycid`, `VM_operator`, `VM_review`, `VM_delete`), and extra voicemail caller IDs (`phoneinfo.vmCIDs`, `VM_vmcid`). Find me / Follow me (`SET_findme`): the on/off switch (`phoneinfo.features`, where state 0 is on) and the numbered list (`phoneinfo.findme`). A field the extension's permission does not grant is shown locked and is ignored by the server. Numbers have dashes stripped and the leading outside-line 9 removed in the shapes PhoneManager recognised.
 
 OpDesk's database user needs SELECT, INSERT, UPDATE and DELETE on `phoneinfo.prefs`, `phoneinfo.vmCIDs`, `phoneinfo.findme`, `phoneinfo.features`, and on `asterisk.oncall` and `asterisk.voicemail_conf`.
+
+## Personal Contacts (phone keys)
+
+Work → Personal Contacts lets a user order the BLF keys of their own Digium phone by dragging. Admins can open any Digium phone.
+
+- Files written on save (atomically, then the phone is reconfigured):
+  - Digium P: people `/var/www/html/digium_phone_files/<ext>.xml`, keys `/var/www/html/digium_phone_files/<ext>-BLF.xml`.
+  - Digium D: people `/var/lib/asterisk/digium_phones/<ext>.xml`, keys `/var/www/html/digium_phone_files/<ext>.xml`. D phones only use these while their `blf` feature is on.
+- The web server user (the one OpDesk runs as; root here) must be able to write both directories.
+- Reload commands run as `asterisk -rx "module reload res_digium_phones.so"` and `asterisk -rx "digium_phones reconfigure phone <mac, no colons>"`. If your module is named differently, tell us; it is a constant in `services/phone-keys.ts`.
+- Layouts: P325/P330 12 keys × 20 pages, P320 4 keys, D40/45/60/62 2 keys, D65 6 keys × 4 pages, D70 20 side keys × 5 pages. The phone's registered lines take the first keys of each page; later pages restart at the first free key. P310/P315 and D80 have no keys.
+- The first time a user opens the page, the existing files are imported. After that the list lives in the app database (`phone_key_lists`, `phone_keys`, created automatically at startup).

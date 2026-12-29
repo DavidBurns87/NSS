@@ -38,6 +38,7 @@ import { AnalyticsController } from './api/routes/analytics.controller';
 import { ReportsController } from './api/routes/reports.controller';
 import { FirewallController } from './api/routes/firewall.controller';
 import { MeSelfServiceController } from './api/routes/me-self-service.controller';
+import { PhoneKeysController } from './api/routes/phone-keys.controller';
 import { PhonebookController } from './api/routes/phonebook.controller';
 import { ProvisioningController } from './api/routes/provisioning.controller';
 import { shutdown, startup } from './core/lifespan';
@@ -79,6 +80,7 @@ export const CONTROLLERS = [
   ReportsController,
   FirewallController,
   MeSelfServiceController,
+  PhoneKeysController,
   PhonebookController,
   ProvisioningController,
   SystemController,

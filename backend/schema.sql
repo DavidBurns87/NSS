@@ -618,3 +618,24 @@ CREATE TABLE IF NOT EXISTS call_leg_qos (
     INDEX idx_linkedid (linkedid),
     INDEX idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Personal phone keys (Work -> Personal Contacts): the BLF keys a person sets for their own
+-- phone, in order. phone_ext is the phone's first line, which names its DPMA files. A phone
+-- with no row in phone_key_lists has not been saved here yet: its list is read from the files
+-- already on the server.
+CREATE TABLE IF NOT EXISTS phone_key_lists (
+    phone_ext VARCHAR(20) PRIMARY KEY,
+    updated_by VARCHAR(64) NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS phone_keys (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    phone_ext VARCHAR(20) NOT NULL,
+    position INT NOT NULL,
+    first_name VARCHAR(64) NOT NULL DEFAULT '',
+    last_name VARCHAR(64) NOT NULL DEFAULT '',
+    organization VARCHAR(100) NOT NULL DEFAULT '',
+    number VARCHAR(20) NOT NULL,
+    UNIQUE KEY uq_phone_key_pos (phone_ext, position)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

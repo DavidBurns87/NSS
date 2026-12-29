@@ -25,6 +25,7 @@ import { DidsPanel } from './components/DidsPanel';
 import { CalendarPanel } from './components/CalendarPanel';
 import { VoicemailPanel } from './components/VoicemailPanel';
 import { MySettingsPanel } from './components/MySettingsPanel';
+import { PersonalContactsPanel } from './components/PersonalContactsPanel';
 import { RecordingsPanel } from './components/RecordingsPanel';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
 import { UsersPanel } from './components/UsersPanel';
@@ -70,6 +71,7 @@ import {
   FileAudio,
   Voicemail,
   Settings2,
+  ListOrdered,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Badge, EmptyState, Tabs } from './components/ui';
@@ -79,14 +81,14 @@ import { memberExtension } from './components/queueMemberState';
 import { useRollingDateRange } from './components/analyticsUtils';
 import type { CallNotification } from './types';
 
-type TabType = 'dashboard' | 'extensions' | 'calls' | 'queues' | 'call-log' | 'contacts' | 'groups' | 'users' | 'analytics' | 'recordings' | 'logs' | 'provisioning' | 'dids' | 'calendar' | 'settings' | 'profile' | 'voicemail' | 'my-settings';
+type TabType = 'dashboard' | 'extensions' | 'calls' | 'queues' | 'call-log' | 'contacts' | 'groups' | 'users' | 'analytics' | 'recordings' | 'logs' | 'provisioning' | 'dids' | 'calendar' | 'settings' | 'profile' | 'voicemail' | 'my-settings' | 'phone-keys';
 /** Kept in sync with the pre-paint theme script in index.html. */
 const THEME_KEY = 'opdesk:theme';
 
 // URL routing: each tab maps 1:1 to a path segment (e.g. 'call-log' -> '/call-log').
 // Deriving the active tab from the URL is what makes a refresh stay on the same page
 // and lets users navigate straight to /dashboard, /extensions, etc.
-const TAB_PATHS: TabType[] = ['dashboard', 'extensions', 'calls', 'queues', 'call-log', 'contacts', 'groups', 'users', 'analytics', 'recordings', 'logs', 'provisioning', 'dids', 'calendar', 'settings', 'profile', 'voicemail', 'my-settings'];
+const TAB_PATHS: TabType[] = ['dashboard', 'extensions', 'calls', 'queues', 'call-log', 'contacts', 'groups', 'users', 'analytics', 'recordings', 'logs', 'provisioning', 'dids', 'calendar', 'settings', 'profile', 'voicemail', 'my-settings', 'phone-keys'];
 // Agents have no Dashboard (admins and supervisors only): they land on Extensions.
 const defaultTabFor = (role?: string): TabType => (role === 'agent' ? 'extensions' : 'dashboard');
 function pathToTab(pathname: string, role?: string): TabType {
@@ -599,12 +601,12 @@ function App({ onLogout }: AppProps) {
   // redirect away from other tabs.
   const userRole = getUser()?.role;
   useEffect(() => {
-    if (userRole === 'agent' && !['extensions', 'calls', 'queues', 'call-log', 'contacts', 'voicemail', 'my-settings', 'profile', 'analytics'].includes(activeTab)) {
+    if (userRole === 'agent' && !['extensions', 'calls', 'queues', 'call-log', 'contacts', 'phone-keys', 'voicemail', 'my-settings', 'profile', 'analytics'].includes(activeTab)) {
       navigate(`/${defaultTabFor(getUser()?.role)}`, { replace: true });
       return;
     }
     // Voicemail and My Settings are for a user with an extension.
-    if ((activeTab === 'voicemail' || activeTab === 'my-settings') && !getUser()?.extension) {
+    if ((activeTab === 'voicemail' || activeTab === 'my-settings' || activeTab === 'phone-keys') && !getUser()?.extension) {
       navigate(`/${defaultTabFor(getUser()?.role)}`, { replace: true });
       return;
     }
@@ -692,6 +694,7 @@ function App({ onLogout }: AppProps) {
       { tab: 'call-log', also: ['recordings'], label: t('nav.callHistory'), Icon: History },
       { tab: 'contacts', label: t('nav.contacts', 'Contacts'), Icon: BookUser },
       // Their own voicemail and phone settings: only for someone who has an extension.
+      !!getUser()?.extension && { tab: 'phone-keys', label: t('nav.phoneKeys', 'Personal Contacts'), Icon: ListOrdered },
       !!getUser()?.extension && { tab: 'voicemail', label: t('nav.voicemail', 'Voicemail'), Icon: Voicemail },
       !!getUser()?.extension && { tab: 'my-settings', label: t('nav.mySettings', 'My Settings'), Icon: Settings2 },
     ] },
@@ -1075,6 +1078,7 @@ function App({ onLogout }: AppProps) {
             />
           )}
           {activeTab === 'my-settings' && !!getUser()?.extension && <MySettingsPanel />}
+          {activeTab === 'phone-keys' && !!getUser()?.extension && <PersonalContactsPanel />}
           {activeTab === 'profile' && <ProfilePanel />}
           {activeTab === 'settings' && getUser()?.role === 'admin' && <SettingsPanel />}
         </main>

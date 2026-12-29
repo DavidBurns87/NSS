@@ -4,8 +4,8 @@
  *
  *   phoneinfo.prefs      rings (stored in seconds: 5 a ring), fwd, moh
  *   asterisk.oncall      on-call number (exten, number, '')
- *   asterisk.voicemail_conf   password, email, pager, attach, envelope, saycid, operator,
- *                             opexten, review, deletevoicemail
+ *   asterisk.voicemail_conf   password, email, attach, envelope, saycid, operator,
+ *                             review, deletevoicemail
  *   phoneinfo.vmCIDs     extra caller IDs that reach the voicemail menu
  *   phoneinfo.findme / phoneinfo.features('findme')   Find me / Follow me list and switch
  *
@@ -43,12 +43,10 @@ export interface MySettings {
     configured: boolean;
     has_password: boolean;
     email: string;
-    pager: string;
     attach: boolean;
     envelope: boolean;
     saycid: boolean;
     operator: boolean;
-    opexten: string;
     review: boolean;
     delete: boolean;
     caller_ids: string[];
@@ -130,12 +128,10 @@ export async function getMySettings(role: string, extension: string | null): Pro
       configured: !!vm,
       has_password: !!vm?.password,
       email: String(vm?.email ?? ''),
-      pager: String(vm?.pager ?? ''),
       attach: yes(vm?.attach),
       envelope: yes(vm?.envelope),
       saycid: yes(vm?.saycid),
       operator: yes(vm?.operator),
-      opexten: String(vm?.opexten ?? ''),
       review: yes(vm?.review),
       delete: yes(vm?.deletevoicemail),
       caller_ids: cids.map((r) => String(r.CID)),
@@ -196,7 +192,6 @@ export async function updateMySettings(role: string, extension: string | null, b
     vmSet.password = pw;
     passwordChanged = true;
   }
-  if (has(vm, 'pager')) vmSet.pager = cleanEmail(vm!.pager, 'The pager address');
   if (has(vm, 'email') && can('VM_email')) vmSet.email = cleanEmail(vm!.email, 'The notification email');
   const flags: [string, string, GuiPriv][] = [
     ['attach', 'attach', 'VM_attach'],
@@ -207,14 +202,6 @@ export async function updateMySettings(role: string, extension: string | null, b
     ['delete', 'deletevoicemail', 'VM_delete'],
   ];
   for (const [key, col, priv] of flags) if (has(vm, key) && can(priv)) vmSet[col] = flag(!!vm![key]);
-  if (has(vm, 'opexten') && can('VM_operator')) {
-    const op = String(vm!.opexten ?? '').trim();
-    if (op !== '' && !/^\d{1,4}$/.test(op)) throw new HttpError(400, 'The operator extension must be 1 to 4 digits');
-    vmSet.opexten = op;
-  }
-  if (vmSet.operator === 'yes' && !(vmSet.opexten ?? cur.voicemail.opexten).match(/^\d{1,4}$/)) {
-    throw new HttpError(400, 'Enter the operator extension to turn the operator option on');
-  }
   if (Object.keys(vmSet).length && !cur.voicemail.configured) throw new HttpError(400, 'Your extension has no voicemail box to change');
 
   let callerIds: string[] | null = null;

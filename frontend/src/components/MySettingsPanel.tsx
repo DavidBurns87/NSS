@@ -13,8 +13,8 @@ interface MySettings {
   privileges: Record<string, boolean>;
   phone: { rings: number; forward: string; oncall: string; oncall_available: boolean; moh: boolean };
   voicemail: {
-    configured: boolean; has_password: boolean; email: string; pager: string;
-    attach: boolean; envelope: boolean; saycid: boolean; operator: boolean; opexten: string; review: boolean; delete: boolean;
+    configured: boolean; has_password: boolean; email: string;
+    attach: boolean; envelope: boolean; saycid: boolean; operator: boolean; review: boolean; delete: boolean;
     caller_ids: string[];
   };
   findme: { enabled: boolean; numbers: FindmeNumber[] };
@@ -108,8 +108,8 @@ export function MySettingsPanel() {
           phone: { rings: draft.phone.rings, forward: draft.phone.forward, oncall: draft.phone.oncall, moh: draft.phone.moh },
           voicemail: {
             ...(password ? { password } : {}),
-            email: v.email, pager: v.pager, attach: v.attach, envelope: v.envelope, saycid: v.saycid,
-            operator: v.operator, opexten: v.opexten, review: v.review, delete: v.delete, caller_ids: v.caller_ids,
+            email: v.email, attach: v.attach, envelope: v.envelope, saycid: v.saycid,
+            operator: v.operator, review: v.review, delete: v.delete, caller_ids: v.caller_ids,
           },
           findme: { enabled: draft.findme.enabled, numbers: draft.findme.numbers },
         },
@@ -210,11 +210,6 @@ export function MySettingsPanel() {
             <input id="ms-vmemail" type="email" dir="ltr" maxLength={100} className="form-input" disabled={!can('VM_email') || !draft.voicemail.configured} value={draft.voicemail.email}
               onChange={(e) => setVm({ email: e.target.value })} />
           </FormField>
-          <FormField label={t('mySettings.vmPager', 'Pager email')} hint={t('mySettings.vmPagerHint', 'A second address for a short notice, if you use one.')} htmlFor="ms-vmpager">
-            <input id="ms-vmpager" type="email" dir="ltr" maxLength={100} className="form-input" disabled={!draft.voicemail.configured} value={draft.voicemail.pager}
-              onChange={(e) => setVm({ pager: e.target.value })} />
-          </FormField>
-
           <div className="ss-stack">
           {([
             ['attach', 'VM_attach', t('mySettings.vmAttach', 'Attach to email'), t('mySettings.vmAttachDesc', 'Attach the message to the email notice.')],
@@ -229,12 +224,6 @@ export function MySettingsPanel() {
           <Toggle checked={draft.voicemail.operator} onChange={(v) => setVm({ operator: v })} disabled={!can('VM_operator') || !draft.voicemail.configured}
             label={t('mySettings.vmOperator', 'Operator option')} description={hint('VM_operator') ?? t('mySettings.vmOperatorDesc', 'Let callers press 0 to reach an operator.')} />
           </div>
-          {draft.voicemail.operator && (
-            <FormField label={t('mySettings.vmOpExten', 'Operator extension')} hint={t('mySettings.vmOpExtenHint', 'Where callers go when they press 0.')} htmlFor="ms-opexten">
-              <input id="ms-opexten" inputMode="numeric" dir="ltr" maxLength={4} className="form-input" disabled={!can('VM_operator')} value={draft.voicemail.opexten === 'XXXX' ? '' : draft.voicemail.opexten}
-                onChange={(e) => setVm({ opexten: e.target.value.replace(/\D/g, '') })} />
-            </FormField>
-          )}
 
           <h3 className="up-form-divider">{t('mySettings.vmCids', 'Voicemail caller IDs')}</h3>
           <p className="ss-lock">{hint('VM_vmcid') ?? t('mySettings.vmCidsDesc', 'Calls from these numbers go straight to your voicemail menu.')}</p>

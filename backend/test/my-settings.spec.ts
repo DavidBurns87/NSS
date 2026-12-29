@@ -28,7 +28,7 @@ function db(privs: Record<string, string> = ALL_ON, over: { prefs?: unknown; vm?
     if (sql.includes('phoneinfo.prefs')) return 'prefs' in over ? over.prefs : { rings: 15, fwd: '5551234', moh: 1 };
     if (sql.includes('FROM oncall')) return { exten: '101', num: '5559999', x: '' };
     if (sql.includes('FROM voicemail_conf')) {
-      return 'vm' in over ? over.vm : { password: '7731', email: 'a@b.co', pager: '', attach: 'yes', envelope: 'no', saycid: 'yes', operator: 'no', opexten: 'XXXX', review: 'yes', deletevoicemail: 'no' };
+      return 'vm' in over ? over.vm : { password: '7731', email: 'a@b.co', attach: 'yes', envelope: 'no', saycid: 'yes', operator: 'no', review: 'yes', deletevoicemail: 'no' };
     }
     if (sql.includes('phoneinfo.features')) return 'feature' in over ? over.feature : { state: 1 };
     return null;
@@ -105,10 +105,10 @@ describe('saving', () => {
     db({ ...ALL_ON, SET_fwd: '0', VM_email: '0', SET_findme: '0', VM_vmcid: '0' });
     const r = await ms.updateMySettings('agent', '101', {
       phone: { forward: '5550000' },
-      voicemail: { email: 'x@y.co', caller_ids: ['5551111'], pager: 'p@q.co' },
+      voicemail: { email: 'x@y.co', caller_ids: ['5551111'], envelope: true },
       findme: { enabled: true, numbers: [{ number: '5553333' }] },
     });
-    expect(r.changed).toEqual(['voicemail.pager']);
+    expect(r.changed).toEqual(['voicemail.envelope']);
     expect(writes()).toHaveLength(1);
   });
   it('lets an admin through whatever gui_privs says', async () => {
@@ -119,11 +119,11 @@ describe('saving', () => {
   it('saves voicemail options with fixed column names and the password only when one is typed', async () => {
     db();
     const r = await ms.updateMySettings('agent', '101', {
-      voicemail: { password: '', email: 'me@x.co', envelope: true, delete: true, operator: true, opexten: '100' },
+      voicemail: { password: '', email: 'me@x.co', envelope: true, delete: true, operator: true },
     });
     const w = writes()[0];
-    expect(w.sql).toBe('UPDATE voicemail_conf SET `email` = ?, `envelope` = ?, `operator` = ?, `deletevoicemail` = ?, `opexten` = ? WHERE mailbox = ? AND context = ?');
-    expect(w.params).toEqual(['me@x.co', 'yes', 'yes', 'yes', '100', '101', 'default']);
+    expect(w.sql).toBe('UPDATE voicemail_conf SET `email` = ?, `envelope` = ?, `operator` = ?, `deletevoicemail` = ? WHERE mailbox = ? AND context = ?');
+    expect(w.params).toEqual(['me@x.co', 'yes', 'yes', 'yes', '101', 'default']);
     expect(r.password_changed).toBe(false);
     const r2 = await ms.updateMySettings('agent', '101', { voicemail: { password: '9876' } });
     expect(r2.password_changed).toBe(true);
@@ -155,8 +155,6 @@ describe('saving', () => {
     [{ phone: { oncall: '12' } }, 'on-call'],
     [{ voicemail: { password: 'abcd' } }, 'password'],
     [{ voicemail: { email: 'nope' } }, 'email'],
-    [{ voicemail: { opexten: 'abc' } }, 'operator extension'],
-    [{ voicemail: { operator: true, opexten: '' } }, 'operator extension'],
     [{ voicemail: { caller_ids: ['x'] } }, 'caller ID'],
     [{ findme: { numbers: [{ number: '5551234' }, { number: '555-1234' }] } }, 'twice'],
     [{ findme: { numbers: [{ number: '5551234', rings: 99 }] } }, 'rings'],
